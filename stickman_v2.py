@@ -268,10 +268,12 @@ class StickmanV2:
             add_sphere(scene, f"{self.name}_PupL", 0.016, (-0.070, ey + 0.012, 0.030), (1.0, 0.4, 1.0), mat_ink, self.head, segs=12)
             add_sphere(scene, f"{self.name}_PupR", 0.016, (0.070, ey + 0.012, 0.030), (1.0, 0.4, 1.0), mat_ink, self.head, segs=12)
         else:
-            add_sphere(scene, f"{self.name}_EyeL", 0.028, (-0.068, ey, 0.026), (1.0, 0.4, 1.15), mat_ink, self.head, segs=14)
-            add_sphere(scene, f"{self.name}_EyeR", 0.028, (0.068, ey, 0.026), (1.0, 0.4, 1.15), mat_ink, self.head, segs=14)
+            self.eye_l = add_sphere(scene, f"{self.name}_EyeL", 0.028, (-0.068, ey, 0.026), (1.0, 0.4, 1.15), mat_ink, self.head, segs=14)
+            self.eye_r = add_sphere(scene, f"{self.name}_EyeR", 0.028, (0.068, ey, 0.026), (1.0, 0.4, 1.15), mat_ink, self.head, segs=14)
             add_sphere(scene, f"{self.name}_HiL", 0.009, (-0.060, ey + 0.014, 0.036), mat=mat_white, parent=self.head, segs=8)
             add_sphere(scene, f"{self.name}_HiR", 0.009, (0.076, ey + 0.014, 0.036), mat=mat_white, parent=self.head, segs=8)
+        if not hasattr(self, "eye_l"):
+            self.eye_l = self.eye_r = None
 
         if expr in ("smirk", "smug"):
             add_box(scene, f"{self.name}_BrowL", (0.066, 0.016, 0.015), (-0.070, ey + 0.005, 0.076), (0, -14, 0), mat_ink, self.head)
@@ -388,30 +390,63 @@ class StickmanV2:
     def update(self, t_sec, progress):
         self.root.location = self.start_pos.lerp(self.end_pos, progress)
         yaw = self.head_yaw_deg + (self.head_yaw_end_deg - self.head_yaw_deg) * progress
-        self.head.rotation_euler = (math.radians(math.sin(t_sec * 3.0) * 2.8), 0, math.radians(yaw))
 
+        # Human natural head nod, tilt & look-around while talking!
+        head_pitch = math.sin(t_sec * 4.2) * 5.5 + math.sin(t_sec * 1.9) * 3.0 if self.speaking else math.sin(t_sec * 2.4) * 2.5
+        head_roll = math.sin(t_sec * 2.7 + 0.8) * 4.2 if self.speaking else math.sin(t_sec * 1.5) * 2.0
+        self.head.rotation_euler = (math.radians(head_pitch), math.radians(head_roll), math.radians(yaw + math.sin(t_sec * 1.6) * 4.5))
+
+        # Natural human eye blinking every ~2.7 seconds!
+        if self.eye_l and self.eye_r:
+            b_cyc = (t_sec + 0.6) % 2.7
+            ey_z = 0.12 if (b_cyc < 0.11) else 1.15
+            self.eye_l.scale.z = ey_z
+            self.eye_r.scale.z = ey_z
+
+        # Expressive talking lip-sync (relative to base mouth height!)
         if self.speaking and self.expression not in ("agony", "scream", "panic", "shocked", "stern"):
-            self.mouth.scale.z = self.mouth_base_sz * (0.70 + 0.85 * abs(math.sin(t_sec * 11.0) * math.cos(t_sec * 4.5)))
+            self.mouth.scale.z = self.mouth_base_sz * (0.65 + 0.95 * abs(math.sin(t_sec * 11.5) * math.cos(t_sec * 4.7)))
 
+        # Living human torso lean + shoulder twist + asymmetric expressive arm gestures!
         if self.pose in ("walk", "run", "limp_neck"):
-            spd = 8.5 if self.pose == "run" else (4.2 if self.pose == "limp_neck" else 5.8)
-            amp = 0.50 if self.pose == "run" else 0.32
+            spd = 8.8 if self.pose == "run" else (4.2 if self.pose == "limp_neck" else 6.0)
+            amp = 0.56 if self.pose == "run" else 0.38
             sw = math.sin(t_sec * spd) * amp
             self.leg_l_piv.rotation_euler = (sw, 0, 0)
             self.leg_r_piv.rotation_euler = (-sw, 0, 0)
             if self.pose != "limp_neck":
-                self.arm_l_piv.rotation_euler = (-sw * 0.7, 0, 0)
-                self.arm_r_piv.rotation_euler = (sw * 0.7, 0, 0)
-            self.body_pivot.location.z = abs(math.sin(t_sec * spd)) * (0.08 if self.pose == "limp_neck" else 0.045)
+                self.arm_l_piv.rotation_euler = (-sw * 0.85, 0, 0)
+                self.arm_r_piv.rotation_euler = (sw * 0.85, 0, 0)
+            self.body_pivot.location.z = abs(math.sin(t_sec * spd)) * (0.09 if self.pose == "limp_neck" else 0.055)
+            self.body_pivot.rotation_euler = (math.radians(8.0 if self.pose == "run" else 4.0), math.sin(t_sec * spd) * 0.05, -sw * 0.16)
         elif self.pose == "drive":
-            self.body_pivot.location.z = math.sin(t_sec * 15.0) * 0.005
+            self.body_pivot.location.z = math.sin(t_sec * 14.0) * 0.006
+            self.body_pivot.rotation_euler = (0, math.sin(t_sec * 1.8) * 0.03, 0)
+            self.arm_l_piv.rotation_euler = (0, math.sin(t_sec * 2.2) * 0.05, 0)
+            self.arm_r_piv.rotation_euler = (0, -math.sin(t_sec * 2.2) * 0.05, 0)
         elif self.pose in ("cheer", "panic_wave"):
-            self.body_pivot.location.z = abs(math.sin(t_sec * 7.5)) * 0.07
-            self.arm_l_piv.rotation_euler = (math.sin(t_sec * 10.0) * 0.16, 0, 0)
-            self.arm_r_piv.rotation_euler = (-math.sin(t_sec * 10.0) * 0.16, 0, 0)
+            hop = abs(math.sin(t_sec * 7.2))
+            self.body_pivot.location.z = hop * 0.10
+            self.body_pivot.scale = (1.0 - hop * 0.04, 1.0, 1.0 + hop * 0.05)  # Subtle cartoon squash & stretch!
+            self.body_pivot.rotation_euler = (0, math.sin(t_sec * 5.0) * 0.08, math.sin(t_sec * 3.5) * 0.10)
+            self.arm_l_piv.rotation_euler = (math.sin(t_sec * 10.5) * 0.28, 0, math.sin(t_sec * 6.0) * 0.12)
+            self.arm_r_piv.rotation_euler = (-math.sin(t_sec * 10.5) * 0.28, 0, -math.sin(t_sec * 6.0) * 0.12)
         elif self.pose == "pool_relax":
-            self.body_pivot.location.z = math.sin(t_sec * 2.2) * 0.03
+            self.body_pivot.location.z = math.sin(t_sec * 2.2) * 0.035
+            self.body_pivot.rotation_euler = (math.sin(t_sec * 1.5) * 0.04, math.cos(t_sec * 1.7) * 0.05, 0)
+        elif self.prop == "gavel":
+            # Judge slamming gavel down rhythmically with real impact!
+            slam = max(0.0, math.sin(t_sec * 4.8)) ** 3
+            self.arm_r_piv.rotation_euler = (-0.55 + slam * 0.95, 0, 0)
+            self.body_pivot.rotation_euler = (slam * 0.10, 0, math.sin(t_sec * 2.4) * 0.06)
         else:
-            self.body_pivot.location.z = math.sin(t_sec * 2.6) * 0.012
-            self.arm_l_piv.rotation_euler = (math.sin(t_sec * 3.6) * 0.10, 0, 0)
-            self.arm_r_piv.rotation_euler = (math.cos(t_sec * 4.2) * 0.12, 0, 0)
+            # Organic human storytelling gestures (asymmetric arms + torso twist + breathing!)
+            breath = math.sin(t_sec * 2.6) * 0.016
+            self.body_pivot.location.z = breath
+            self.body_pivot.rotation_euler = (
+                math.radians(3.5 * math.sin(t_sec * 2.1)),
+                math.radians(2.8 * math.sin(t_sec * 1.6)),
+                math.radians(7.5 * math.sin(t_sec * 1.9)),
+            )
+            self.arm_l_piv.rotation_euler = (math.sin(t_sec * 4.1) * 0.26, math.cos(t_sec * 2.5) * 0.10, 0)
+            self.arm_r_piv.rotation_euler = (math.sin(t_sec * 4.8 + 1.1) * 0.34, -math.sin(t_sec * 2.8) * 0.12, 0)

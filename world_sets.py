@@ -497,16 +497,27 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         for i, (bx, by, bh) in enumerate(((-4.0, 22, 34), (1.2, 26, 44), (6.5, 20, 32), (-9.0, 28, 38), (11.5, 27, 36))):
             lib.spawn(scene, skyscrapers[i % len(skyscrapers)], f"NYC_{i}", location=(bx, by, -14.0), rotation_deg=(0, 0, 0), target_height=bh)
 
-        # Executive wooden desk + green blotter + brass nameplate + desk calendar + landline phone!
+        # Executive wooden desk + green blotter + brass nameplate + desk calendar + RICH REAL OFFICE SET DRESSING!
         add_box(scene, "Off_Desk", (3.2, 1.25, 0.86), (0.2, -0.35, 0.43), (0, 0, 0), mat_wood, bevel=0.03)
         add_box(scene, "Off_Blotter", (1.6, 0.78, 0.02), (0.2, -0.35, 0.87), (0, 0, 0), make_pbr_mat("Mat_Blot", "#065F46", roughness=0.7))
         add_box(scene, "Off_Nameplate", (0.76, 0.16, 0.18), (0.75, -0.86, 0.95), (-15, 0, 0), mat_gold_f)
         add_text_3d(scene, "Off_NameTxt", opts.get("desk_name", "INSURANCE HQ"), location=(0.75, -0.95, 0.95), rotation_deg=(75, 0, 0), size=0.075, extrude=0.005, mat=make_pbr_mat("Mat_BlkT", "#0F172A"))
-        # Desk Flip Calendar ("2" -> "0")!
         add_box(scene, "Off_CalBase", (0.36, 0.22, 0.40), (-0.78, -0.42, 1.06), (0, 0, 12), make_pbr_mat("Mat_CalW", "#F8FAFC", roughness=0.4))
         add_text_3d(scene, "Off_CalNum", opts.get("calendar_num", "0"), location=(-0.74, -0.55, 1.12), rotation_deg=(90, 0, 12), size=0.22, extrude=0.015, mat=make_pbr_mat("Mat_CalBlk", "#DC2626"))
-        # Executive office chair
         add_box(scene, "Off_Chair", (0.76, 0.18, 1.25), (0.2, 0.72, 0.95), (0, 0, 0), make_pbr_mat("Mat_Leather", "#0F172A", roughness=0.32), bevel=0.04)
+        # Real-life office clutter & furniture (monitor, keyboard, coffee mug, books, lamp, bookcase, potted plant, visitor chairs, rug!)
+        lib.spawn(scene, "furniture-kit/computerScreen.glb", "Off_Mon", location=(-0.38, -0.18, 0.87), rotation_deg=(0, 0, 155), target_height=0.42)
+        lib.spawn(scene, "furniture-kit/computerKeyboard.glb", "Off_Kb", location=(0.15, -0.15, 0.87), rotation_deg=(0, 0, 180), target_height=0.06)
+        lib.spawn(scene, "furniture-kit/lampRoundTable.glb", "Off_Lamp", location=(1.32, -0.25, 0.87), rotation_deg=(0, 0, 0), target_height=0.46)
+        lib.spawn(scene, "furniture-kit/books.glb", "Off_Books", location=(-1.15, -0.10, 0.87), rotation_deg=(0, 0, 22), target_height=0.22)
+        lib.spawn(scene, "food-kit/cup-coffee.glb", "Off_Mug", location=(0.68, -0.28, 0.87), rotation_deg=(0, 0, 0), target_height=0.14)
+        lib.spawn(scene, "furniture-kit/bookcaseOpen.glb", "Off_Bookcase", location=(-2.15, 0.55, 0.0), rotation_deg=(0, 0, 90), target_height=2.25)
+        lib.spawn(scene, "furniture-kit/lampRoundFloor.glb", "Off_FLamp", location=(2.25, 2.2, 0.0), rotation_deg=(0, 0, 0), target_height=1.95)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Off_Vis1", location=(-0.65, -1.65, 0.0), rotation_deg=(0, 0, 18), target_height=0.88)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Off_Vis2", location=(1.05, -1.65, 0.0), rotation_deg=(0, 0, -18), target_height=0.88)
+        lib.spawn(scene, "nature-kit/plant_bushDetailed.glb", "Off_Plant", location=(2.05, 0.85, 0.45), rotation_deg=(0, 0, 0), target_height=1.15)
+        add_cylinder(scene, "Off_Pot", 0.24, 0.46, (2.05, 0.85, 0.23), mat=make_pbr_mat("Mat_Pot", "#92400E", roughness=0.6))
+        add_box(scene, "Off_Rug", (4.2, 3.2, 0.02), (0.2, -0.6, 0.01), (0, 0, 0), make_pbr_mat("Mat_Rug", "#1E3A8A", roughness=0.88))
 
         kl = bpy.data.lights.new("OffKey", type="AREA")
         kl.energy = 380.0

@@ -49,9 +49,20 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         add_box(scene, "Crt_Step", (5.2, 2.2, 0.30), (0, 3.6, 0.15), (0, 0, 0), mat_wood)
         add_cylinder(scene, "Crt_Seal", 0.55, 0.08, (0, 5.32, 3.35), (90, 0, 0), mat_gold)
         add_text_3d(scene, "Crt_Txt", opts.get("sign_text", "SUPREME COURT"), (0, 5.26, 4.25), (90, 0, 0), size=0.42, extrude=0.02, mat=mat_gold)
-        # Defendant & Lawyer tables
+        # Defendant & Lawyer tables + RICH COURTROOM SET DRESSING (law books, mic, flags, gallery benches, lamps!)
         add_box(scene, "Crt_DefDesk", (2.6, 1.0, 0.85), (-2.0, -0.2, 0.425), (0, 0, 0), mat_wood, bevel=0.03)
         add_box(scene, "Crt_ProsDesk", (2.6, 1.0, 0.85), (2.0, -0.2, 0.425), (0, 0, 0), mat_wood, bevel=0.03)
+        lib.spawn(scene, "furniture-kit/books.glb", "Crt_Books1", location=(-1.1, 3.0, 1.35), target_height=0.22)
+        lib.spawn(scene, "furniture-kit/books.glb", "Crt_Books2", location=(1.1, 3.0, 1.35), rotation_deg=(0, 0, 35), target_height=0.22)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Crt_WitChair", location=(-2.9, 2.7, 0.0), rotation_deg=(0, 0, -45), target_height=0.95)
+        lib.spawn(scene, "furniture-kit/bench.glb", "Crt_BenchL", location=(-3.2, -2.5, 0.0), target_height=0.82)
+        lib.spawn(scene, "furniture-kit/bench.glb", "Crt_BenchR", location=(3.2, -2.5, 0.0), target_height=0.82)
+        # Ceremonial flags flanking Judge bench + brass microphone
+        for side, fx, fcol in (("L", -3.4, "#1D4ED8"), ("R", 3.4, "#DC2626")):
+            add_cylinder(scene, f"Crt_FPole_{side}", 0.035, 3.4, (fx, 4.6, 1.7), mat=mat_gold)
+            add_box(scene, f"Crt_Flag_{side}", (0.55, 0.12, 1.65), (fx, 4.5, 2.35), (0, 0, 12), make_pbr_mat(f"Mat_Flg_{side}", fcol, roughness=0.6))
+        add_cylinder(scene, "Crt_MicStem", 0.012, 0.25, (0.35, 2.75, 1.48), (-22, 0, 0), make_pbr_mat("Mat_Mic", "#0F172A"))
+        add_sphere(scene, "Crt_MicHead", 0.035, (0.35, 2.68, 1.60), mat=make_pbr_mat("Mat_MicH", "#334155", metallic=0.8))
         _add_area_light(scene, "CrtKey", (0, -2.5, 4.4), (35, 0, 0), 420.0, (1.0, 0.94, 0.84), 3.2)
         _add_area_light(scene, "CrtFill", (-3.5, 2.0, 3.5), (45, 0, -45), 180.0, (0.85, 0.92, 1.0), 2.5)
 
@@ -104,6 +115,17 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         add_box(scene, "H_MonStand", (0.45, 0.38, 1.25), (-1.45, 2.8, 0.625), (0, 0, 0), make_pbr_mat("Mat_HMon", "#1E293B"))
         add_box(scene, "H_MonScr", (0.62, 0.08, 0.44), (-1.45, 2.75, 1.55), (0, 0, 18), make_pbr_mat("Mat_HScr", "#022C22", emission="#064E3B", emission_strength=2.5))
         add_text_3d(scene, "H_ECGTxt", opts.get("ecg_text", "BPM 118\n---/\\---"), (-1.42, 2.68, 1.55), (90, 0, 18), size=0.11, extrude=0.005, mat=mat_ecg)
+        # RICH HOSPITAL ER SET DRESSING (pillow, IV pole, cabinets, waiting chairs, overhead surgical lamp, EMERGENCY sign!)
+        add_box(scene, "H_Pillow", (0.72, 0.38, 0.14), (0, 2.95, 0.98), (12, 0, 0), make_pbr_mat("Mat_HPil", "#F8FAFC"), bevel=0.04)
+        add_cylinder(scene, "H_IVPole", 0.022, 2.1, (0.85, 2.85, 1.05), mat=mat_hframe)
+        add_box(scene, "H_IVBag", (0.14, 0.07, 0.24), (0.85, 2.85, 1.92), (0, 0, 0), make_pbr_mat("Mat_HIV", "#7DD3FC", alpha=0.65))
+        lib.spawn(scene, "furniture-kit/sideTableDrawers.glb", "H_SideTab", location=(1.25, 2.1, 0.0), rotation_deg=(0, 0, 180), target_height=0.72)
+        lib.spawn(scene, "furniture-kit/cabinetBedDrawer.glb", "H_Cab1", location=(-2.4, 4.2, 0.0), rotation_deg=(0, 0, 180), target_height=0.95)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "H_Chair1", location=(1.85, 0.5, 0.0), rotation_deg=(0, 0, -145), target_height=0.88)
+        lib.spawn(scene, "furniture-kit/bookcaseClosed.glb", "H_MedCab", location=(2.2, 4.2, 0.0), rotation_deg=(0, 0, 180), target_height=1.95)
+        add_box(scene, "H_EmSign", (1.65, 0.10, 0.42), (0.2, 4.68, 3.25), (0, 0, 0), make_pbr_mat("Mat_HEmBg", "#DC2626", emission="#EF4444", emission_strength=1.2))
+        add_text_3d(scene, "H_EmTxt", "EMERGENCY", (0.2, 4.60, 3.25), (90, 0, 0), size=0.22, extrude=0.01, mat=make_pbr_mat("Mat_HEmW", "#FFFFFF", emission="#FFFFFF", emission_strength=2.5))
+        add_cylinder(scene, "H_SurgLamp", 0.42, 0.14, (0.0, 2.1, 3.35), mat=make_pbr_mat("Mat_SLamp", "#F8FAFC", emission="#E0F2FE", emission_strength=3.0))
         _add_area_light(scene, "HKey", (0, 0.5, 3.8), (15, 0, 0), 480.0, (0.95, 0.98, 1.0), 3.6)
 
     elif env_type == "prison_cell":
@@ -118,9 +140,16 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
             add_cylinder(scene, f"PBar_{bx}", 0.028, 4.6, (bx, -1.1, 2.3), mat=mat_bar)
         add_box(scene, "PBarCrossLow", (5.4, 0.07, 0.08), (0, -1.1, 0.72), (0, 0, 0), mat_bar)
         add_box(scene, "PBarCrossHigh", (5.4, 0.07, 0.08), (0, -1.1, 2.35), (0, 0, 0), mat_bar)
-        # Prison bunk bed against left wall
+        # Prison bunk bed + RICH CELL SET DRESSING (pillow, blanket, metal sink, toilet, shelf with books, pipes!)
         add_box(scene, "P_Bunk1", (1.1, 2.1, 0.18), (-2.45, 2.6, 0.55), (0, 0, 0), make_pbr_mat("Mat_PBed", "#CBD5E1"))
         add_box(scene, "P_Bunk2", (1.1, 2.1, 0.18), (-2.45, 2.6, 1.85), (0, 0, 0), make_pbr_mat("Mat_PBed2", "#94A3B8"))
+        add_box(scene, "P_Pillow", (0.65, 0.35, 0.12), (-2.45, 3.3, 0.70), (0, 0, 0), make_pbr_mat("Mat_PPil", "#F8FAFC"))
+        add_box(scene, "P_Blanket", (1.08, 1.25, 0.06), (-2.45, 2.2, 0.67), (0, 0, 0), make_pbr_mat("Mat_PBlk", "#334155"))
+        lib.spawn(scene, "furniture-kit/bathroomSink.glb", "P_Sink", location=(2.25, 3.8, 0.0), rotation_deg=(0, 0, -90), target_height=0.92)
+        lib.spawn(scene, "furniture-kit/books.glb", "P_Books", location=(1.4, 4.1, 1.25), target_height=0.22)
+        add_box(scene, "P_Shelf", (1.2, 0.35, 0.06), (1.4, 4.2, 1.22), (0, 0, 0), mat_bar)
+        add_cylinder(scene, "P_Pipe1", 0.055, 4.5, (-2.95, 4.25, 2.25), mat=mat_bar)
+        add_cylinder(scene, "P_Pipe2", 0.04, 4.5, (-2.78, 4.25, 2.25), mat=make_pbr_mat("Mat_PRust", "#78350F", metallic=0.6, roughness=0.5))
         # Dramatic light window high on back wall
         add_box(scene, "P_WinGlow", (1.4, 0.1, 0.8), (1.0, 4.35, 3.2), (0, 0, 0), make_pbr_mat("Mat_PWinG", "#BAE6FD", emission="#7DD3FC", emission_strength=8.0))
         _add_area_light(scene, "PKey", (1.0, 3.8, 3.1), (58, 0, 180), 420.0, (0.75, 0.88, 1.0), 1.4)
@@ -162,12 +191,32 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         mat_sand = make_pbr_mat("Mat_Sand", "#FDE68A", roughness=0.85)
         add_box(scene, "B_Sand", (80, 16, 0.2), (0, -1.0, -0.1), (0, 0, 0), mat_sand)
         add_box(scene, "B_Ocean", (120, 90, 0.14), (0, 51.0, -0.08), (0, 0, 0), make_water_mat("Mat_Ocean"))
-        for i, (px, py) in enumerate(((-2.4, 4.2), (2.6, 4.6), (-5.2, 6.0), (5.5, 6.2))):
-            lib.spawn(scene, "nature-kit/tree_palmBend.glb", f"Palm_{i}", location=(px, py, 0), rotation_deg=(0, 0, i * 75), target_height=rng.uniform(4.6, 5.8))
-        # Colorful beach umbrella
+        for i, (px, py) in enumerate(((-2.4, 4.2), (2.6, 4.6), (-5.2, 6.0), (5.5, 6.2), (-0.8, 6.5), (4.2, 3.0))):
+            lib.spawn(scene, rng.choice(["nature-kit/tree_palmBend.glb", "nature-kit/tree_palmTall.glb"]), f"Palm_{i}", location=(px, py, 0), rotation_deg=(0, 0, i * 65), target_height=rng.uniform(4.4, 6.0))
+        # RICH REAL-LIFE BEACH SET DRESSING (lounge chairs, colorful towels, cooler, beach ball, surfboard, rocks, bushes, sailboat on ocean!)
         add_cylinder(scene, "Umb_Pole", 0.04, 2.3, (1.5, 2.2, 1.15), mat=make_pbr_mat("Mat_UP", "#E2E8F0"))
         bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.35, radius2=0.08, depth=0.42, location=(1.5, 2.2, 2.35))
         bpy.context.active_object.data.materials.append(make_pbr_mat("Mat_Umb", "#EF4444", roughness=0.5))
+        # Beach loungers + towels + ice cooler + colorful beach ball + surfboard stuck in sand!
+        lib.spawn(scene, "furniture-kit/loungeChairRelax.glb", "B_Lounger1", location=(1.2, 1.8, 0.0), rotation_deg=(0, 0, -25), target_height=0.72)
+        lib.spawn(scene, "furniture-kit/loungeChairRelax.glb", "B_Lounger2", location=(-1.8, 2.2, 0.0), rotation_deg=(0, 0, 22), target_height=0.72)
+        add_box(scene, "B_Towel1", (0.95, 1.85, 0.025), (-1.9, 0.2, 0.02), (0, 0, 14), make_pbr_mat("Mat_Tow1", "#38BDF8", roughness=0.8))
+        add_box(scene, "B_Towel2", (0.90, 1.75, 0.025), (1.9, 0.1, 0.02), (0, 0, -10), make_pbr_mat("Mat_Tow2", "#F59E0B", roughness=0.8))
+        add_box(scene, "B_Cooler", (0.58, 0.36, 0.42), (0.85, 0.85, 0.21), (0, 0, 28), make_pbr_mat("Mat_Cooler", "#2563EB", roughness=0.35), bevel=0.03)
+        add_box(scene, "B_CoolLid", (0.60, 0.38, 0.08), (0.85, 0.85, 0.44), (0, 0, 28), make_pbr_mat("Mat_CoolL", "#FFFFFF", roughness=0.3))
+        add_sphere(scene, "B_Ball", 0.24, (-1.15, 0.55, 0.24), mat=make_pbr_mat("Mat_Ball", "#F97316", roughness=0.25, coat=0.6), segs=16)
+        add_box(scene, "B_Surfboard", (0.48, 0.08, 2.15), (-2.85, 3.1, 0.92), (-12, 8, 20), make_pbr_mat("Mat_Surf", "#10B981", roughness=0.2, coat=0.8), bevel=0.04)
+        for rx, ry, rh in ((-3.5, 5.5, 1.1), (3.8, 5.2, 1.3), (-0.4, 5.8, 0.7)):
+            lib.spawn(scene, "nature-kit/rock_largeA.glb", f"BRock_{rx}", location=(rx, ry, -0.05), target_height=rh)
+            lib.spawn(scene, "nature-kit/plant_bushLarge.glb", f"BBush_{rx}", location=(rx + 0.8, ry - 0.5, -0.02), target_height=0.9)
+        # Sailboat floating out on the ocean!
+        boat = bpy.data.objects.new("B_Sailboat", None)
+        boat.location = Vector((3.2, 22.0, 0.2))
+        scene.collection.objects.link(boat)
+        add_box(scene, "Boat_Hull", (1.6, 4.2, 0.85), (0, 0, 0.2), (0, 0, 25), make_pbr_mat("Mat_BHull", "#FFFFFF", roughness=0.25), boat, bevel=0.1)
+        add_cylinder(scene, "Boat_Mast", 0.06, 4.5, (0, 0, 2.4), mat=make_pbr_mat("Mat_BMast", "#94A3B8"), parent=boat)
+        add_box(scene, "Boat_Sail", (0.06, 2.4, 3.2), (0, 0.8, 2.5), (0, 0, 25), make_pbr_mat("Mat_BSail", "#F8FAFC", roughness=0.6), boat)
+        world_anims.append(("bob", boat, 0.2))
 
     elif env_type == "space_station":
         # Deep Space Starfield + Glowing Blue Earth + Kenney Space-Kit Crafts & Satellites!
