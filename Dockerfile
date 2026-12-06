@@ -1,0 +1,36 @@
+FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    BLENDER_VERSION=4.5.9 \
+    BLENDER_DIR=/opt/blender \
+    ASSETS_DIR=/app/assets/3d_packs \
+    PATH="/opt/blender:${PATH}"
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 python3-pip wget curl xz-utils ffmpeg ca-certificates \
+    libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+    libsm6 libice6 libgl1 libglu1-mesa libegl1 libglib2.0-0 libgomp1 \
+    libfontconfig1 fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Blender 4.5.9 LTS (Linux x64)
+RUN wget -q "https://download.blender.org/release/Blender4.5/blender-${BLENDER_VERSION}-linux-x64.tar.xz" -O /tmp/blender.tar.xz \
+    && mkdir -p "${BLENDER_DIR}" \
+    && tar -xf /tmp/blender.tar.xz -C "${BLENDER_DIR}" --strip-components=1 \
+    && rm -f /tmp/blender.tar.xz \
+    && blender --version
+
+WORKDIR /app
+
+# Install RunPod Python SDK
+RUN pip3 install --no-cache-dir runpod==1.7.9
+
+# Download and bake the 6 Kenney CC0 3D GLB kits (~695 models, ~20 MB)
+COPY download_assets.py /app/download_assets.py
+RUN python3 /app/download_assets.py
+
+COPY blender_director.py /app/blender_director.py
+COPY handler.py /app/handler.py
+
+CMD ["python3", "-u", "/app/handler.py"]
