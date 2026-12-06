@@ -27,7 +27,7 @@ def handler(job):
         return {
             "ok": True,
             "pong": True,
-            "worker_version": "v2.0-planB",
+            "worker_version": "v3.0-zero-bug",
             "gpu": _gpu_name(),
             "assets_dir": os.environ.get("ASSETS_DIR", "/app/assets/3d_packs"),
         }

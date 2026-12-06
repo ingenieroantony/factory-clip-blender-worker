@@ -337,18 +337,41 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         sw.data.materials.append(mat_trim)
         sw.parent = cockpit
         add_box(scene, "POV_WheelHub", (0.14, 0.05, 0.10), (-0.32, 0.36, 0.96), (16, 0, 0), mat_trim, cockpit)
-        # Upper windshield frame + A-pillars + sun visor with optional tucked dollar bill!
-        add_box(scene, "POV_RoofBar", (2.15, 0.45, 0.14), (0.0, 0.55, 1.76), (0, 0, 0), mat_trim, cockpit)
-        add_box(scene, "POV_Visor", (0.58, 0.05, 0.22), (-0.42, 0.52, 1.66), (-22, 0, 0), make_pbr_mat("Mat_Visor", "#D6CFC2", roughness=0.7), cockpit)
+        # Upper windshield frame + A-pillars + B-pillars + FULL ENCLOSED CABIN (seats, backrests, doors, roof, console, mirror!)
+        mat_seat_in = make_pbr_mat("Mat_POVSeat", "#991B1B" if opts.get("hood_color", "").upper() == "#DC2626" else "#1E293B", roughness=0.62)
+        mat_door_in = make_pbr_mat("Mat_POVDoor", "#27303F", roughness=0.55)
+        mat_headliner = make_pbr_mat("Mat_POVRoof", "#CBD5E1", roughness=0.75)
+        # Cabin floor & center console
+        add_box(scene, "POV_Floor", (2.10, 2.40, 0.12), (0.0, -0.10, 0.24), (0, 0, 0), mat_trim, cockpit)
+        add_box(scene, "POV_Console", (0.34, 1.45, 0.42), (0.04, 0.05, 0.50), (0, 0, 0), mat_dash, cockpit, bevel=0.03)
+        # Driver & Passenger Real Seats (base + tall backrest + headrest so driver NEVER floats!)
+        for side, sx in (("L", -0.44), ("R", 0.52)):
+            add_box(scene, f"POV_SeatBase_{side}", (0.58, 0.58, 0.16), (sx, -0.18, 0.52), (0, 0, 0), mat_seat_in, cockpit, bevel=0.04)
+            add_box(scene, f"POV_SeatBack_{side}", (0.56, 0.14, 0.78), (sx, -0.48, 0.94), (-10, 0, 0), mat_seat_in, cockpit, bevel=0.04)
+            add_box(scene, f"POV_Headrest_{side}", (0.32, 0.12, 0.24), (sx, -0.52, 1.44), (-6, 0, 0), mat_seat_in, cockpit, bevel=0.04)
+        # Left & Right Enclosed Car Doors + A-pillars + B-pillars + Rear Cabin Wall + Full Roof!
+        for side, sx in (("L", -1.02), ("R", 1.02)):
+            add_box(scene, f"POV_DoorLow_{side}", (0.14, 2.30, 0.72), (sx, -0.10, 0.62), (0, 0, 0), mat_door_in, cockpit)
+            add_box(scene, f"POV_DoorArm_{side}", (0.18, 1.15, 0.08), (sx * 0.94, -0.05, 0.86), (0, 0, 0), mat_trim, cockpit, bevel=0.02)
+            # A-pillar (front left/right)
+            add_box(scene, f"POV_APil_{side}", (0.10, 0.12, 0.92), (sx * 0.96, 0.72, 1.36), (-18, 0, 0), mat_trim, cockpit)
+            # B-pillar (behind front seats so side camera sees real car frame!)
+            add_box(scene, f"POV_BPil_{side}", (0.12, 0.18, 0.95), (sx * 0.96, -0.58, 1.36), (0, 0, 0), mat_trim, cockpit)
+        # Rear seat / back wall + full overhead roof headliner + rearview mirror
+        add_box(scene, "POV_BackWall", (2.10, 0.16, 1.50), (0.0, -1.25, 1.02), (0, 0, 0), mat_door_in, cockpit)
+        add_box(scene, "POV_RoofFull", (2.16, 2.10, 0.12), (0.0, -0.25, 1.82), (0, 0, 0), mat_headliner, cockpit)
+        add_box(scene, "POV_RoofBar", (2.15, 0.35, 0.12), (0.0, 0.60, 1.78), (0, 0, 0), mat_trim, cockpit)
+        add_box(scene, "POV_RearMirror", (0.28, 0.04, 0.08), (0.02, 0.64, 1.62), (0, 0, 0), mat_trim, cockpit)
+        add_box(scene, "POV_Visor", (0.58, 0.05, 0.20), (-0.42, 0.56, 1.69), (-22, 0, 0), make_pbr_mat("Mat_Visor", "#D6CFC2", roughness=0.7), cockpit)
         if opts.get("visor_dollar", True):
-            add_box(scene, "POV_VisorDollar", (0.12, 0.008, 0.22), (-0.28, 0.48, 1.59), (-22, 0, 14), make_dollar_mat("Mat_VisorDol"), cockpit)
+            add_box(scene, "POV_VisorDollar", (0.12, 0.008, 0.22), (-0.28, 0.52, 1.61), (-22, 0, 14), make_dollar_mat("Mat_VisorDol"), cockpit)
         # Soft interior bounce fill so driver/dashboard are crisply lit
         il = bpy.data.lights.new("POV_IntFill", type="AREA")
-        il.energy = 85.0
-        il.size = 1.4
+        il.energy = 110.0
+        il.size = 1.5
         il.color = (0.95, 0.97, 1.0)
         ilo = bpy.data.objects.new("POV_IntFill", il)
-        ilo.location = (0.0, 0.1, 1.55)
+        ilo.location = (0.1, 0.15, 1.62)
         ilo.rotation_euler = (math.radians(25), 0, 0)
         ilo.parent = cockpit
         scene.collection.objects.link(ilo)
@@ -602,6 +625,21 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         ko.location = (1.5, 0.8, 2.8)
         ko.rotation_euler = (math.radians(35), 0, math.radians(20))
         scene.collection.objects.link(ko)
+
+    elif env_type in (
+        "courtroom",
+        "bank_vault",
+        "hospital_er",
+        "prison_cell",
+        "supermarket",
+        "cafe_restaurant",
+        "airport_runway",
+        "beach_tropical",
+        "space_station",
+        "factory_industrial",
+    ):
+        from world_sets_extra import build_extra_environment
+        world_anims.extend(build_extra_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
 
     else:  # studio_cinema (bumpers, 3D showcases, explanations)
         mat_floor = make_pbr_mat("Mat_StFloor", "#0B1120" if "dark" in time_of_day else "#E2E8F0", metallic=0.12, roughness=0.22)

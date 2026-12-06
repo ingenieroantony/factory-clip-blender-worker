@@ -2,6 +2,7 @@ FROM nvidia/cuda:12.4.1-runtime-ubuntu22.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
+    NVIDIA_DRIVER_CAPABILITIES=all \
     BLENDER_VERSION=4.5.9 \
     BLENDER_DIR=/opt/blender \
     ASSETS_DIR=/app/assets/3d_packs \
@@ -10,8 +11,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip wget curl xz-utils ffmpeg ca-certificates \
     libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
-    libsm6 libice6 libgl1 libglu1-mesa libegl1 libglib2.0-0 libgomp1 \
-    libfontconfig1 fonts-dejavu-core \
+    libsm6 libice6 libgl1 libglvnd0 libegl1 libgles2 libglu1-mesa \
+    libvulkan1 libglib2.0-0 libgomp1 libfontconfig1 fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Blender 4.5.9 LTS (Linux x64)
@@ -33,6 +34,8 @@ COPY mat_utils.py /app/mat_utils.py
 COPY stickman_v2.py /app/stickman_v2.py
 COPY detailed_cars.py /app/detailed_cars.py
 COPY world_sets.py /app/world_sets.py
+COPY world_sets_extra.py /app/world_sets_extra.py
+COPY camera_presets.py /app/camera_presets.py
 COPY blender_director.py /app/blender_director.py
 COPY handler.py /app/handler.py
 
