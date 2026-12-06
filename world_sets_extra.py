@@ -92,10 +92,15 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         add_box(scene, "H_WallB", (12, 0.18, 4.5), (0, 4.8, 2.25), (0, 0, 0), mat_wall)
         add_box(scene, "H_WallL", (0.18, 12, 4.5), (-4.5, 2, 2.25), (0, 0, 0), mat_wall)
         add_box(scene, "H_Curtain", (0.12, 3.6, 3.2), (3.2, 2.2, 1.8), (0, 0, 0), mat_curt)
-        # Hospital Bed + Glowing Vital Signs Monitor + IV Pole!
-        add_box(scene, "H_BedMat", (1.15, 2.2, 0.30), (0, 2.2, 0.78), (0, 0, 0), make_pbr_mat("Mat_HMat", "#FFFFFF"), bevel=0.05)
-        add_box(scene, "H_Blanket", (1.18, 1.45, 0.32), (0, 1.9, 0.80), (0, 0, 0), mat_curt, bevel=0.05)
-        add_box(scene, "H_HeadB", (1.20, 0.12, 0.90), (0, 3.3, 1.0), (0, 0, 0), make_pbr_mat("Mat_HFrame", "#CBD5E1", metallic=0.6))
+        # Hospital Bed WITH 4 solid legs touching Z = 0.0 + Glowing Vital Signs Monitor!
+        mat_hframe = make_pbr_mat("Mat_HFrame", "#94A3B8", metallic=0.7, roughness=0.25)
+        add_box(scene, "H_BedMat", (1.15, 2.2, 0.28), (0, 2.2, 0.78), (0, 0, 0), make_pbr_mat("Mat_HMat", "#FFFFFF"), bevel=0.05)
+        add_box(scene, "H_Blanket", (1.18, 1.45, 0.30), (0, 1.9, 0.80), (0, 0, 0), mat_curt, bevel=0.05)
+        add_box(scene, "H_HeadB", (1.20, 0.12, 0.90), (0, 3.3, 1.0), (0, 0, 0), mat_hframe)
+        add_box(scene, "H_FootB", (1.20, 0.10, 0.55), (0, 1.1, 0.72), (0, 0, 0), mat_hframe)
+        for lx in (-0.52, 0.52):
+            for ly in (1.18, 3.22):
+                add_cylinder(scene, f"H_Leg_{lx}_{ly}", 0.04, 0.66, (lx, ly, 0.33), mat=mat_hframe)
         add_box(scene, "H_MonStand", (0.45, 0.38, 1.25), (-1.45, 2.8, 0.625), (0, 0, 0), make_pbr_mat("Mat_HMon", "#1E293B"))
         add_box(scene, "H_MonScr", (0.62, 0.08, 0.44), (-1.45, 2.75, 1.55), (0, 0, 18), make_pbr_mat("Mat_HScr", "#022C22", emission="#064E3B", emission_strength=2.5))
         add_text_3d(scene, "H_ECGTxt", opts.get("ecg_text", "BPM 118\n---/\\---"), (-1.42, 2.68, 1.55), (90, 0, 18), size=0.11, extrude=0.005, mat=mat_ecg)
@@ -108,10 +113,11 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         add_box(scene, "P_WallB", (10, 0.25, 4.6), (0, 4.5, 2.3), (0, 0, 0), mat_conc)
         add_box(scene, "P_WallL", (0.25, 10, 4.6), (-3.2, 2, 2.3), (0, 0, 0), mat_conc)
         add_box(scene, "P_WallR", (0.25, 10, 4.6), (3.2, 2, 2.3), (0, 0, 0), mat_conc)
-        # Foreground vertical steel jail bars!
-        for bx in (-2.4, -1.8, -1.2, -0.6, 0.0, 0.6, 1.2, 1.8, 2.4):
-            add_cylinder(scene, f"PBar_{bx}", 0.032, 4.6, (bx, -1.2, 2.3), mat=mat_bar)
-        add_box(scene, "PBarCross", (5.4, 0.09, 0.12), (0, -1.2, 1.5), (0, 0, 0), mat_bar)
+        # Foreground vertical steel jail bars (clear center gap so prisoner face is 100% unobstructed!)
+        for bx in (-2.25, -1.65, -1.05, -0.45, 0.45, 1.05, 1.65, 2.25):
+            add_cylinder(scene, f"PBar_{bx}", 0.028, 4.6, (bx, -1.1, 2.3), mat=mat_bar)
+        add_box(scene, "PBarCrossLow", (5.4, 0.07, 0.08), (0, -1.1, 0.72), (0, 0, 0), mat_bar)
+        add_box(scene, "PBarCrossHigh", (5.4, 0.07, 0.08), (0, -1.1, 2.35), (0, 0, 0), mat_bar)
         # Prison bunk bed against left wall
         add_box(scene, "P_Bunk1", (1.1, 2.1, 0.18), (-2.45, 2.6, 0.55), (0, 0, 0), make_pbr_mat("Mat_PBed", "#CBD5E1"))
         add_box(scene, "P_Bunk2", (1.1, 2.1, 0.18), (-2.45, 2.6, 1.85), (0, 0, 0), make_pbr_mat("Mat_PBed2", "#94A3B8"))
@@ -154,13 +160,13 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
 
     elif env_type == "beach_tropical":
         mat_sand = make_pbr_mat("Mat_Sand", "#FDE68A", roughness=0.85)
-        add_box(scene, "B_Sand", (80, 35, 0.2), (0, -6, -0.1), (0, 0, 0), mat_sand)
-        add_box(scene, "B_Ocean", (120, 90, 0.1), (0, 54, -0.06), (0, 0, 0), make_water_mat("Mat_Ocean"))
-        for i, (px, py) in enumerate(((-4.5, 4.5), (4.8, 5.2), (-7.5, 7.5), (7.8, 8.0))):
-            lib.spawn(scene, "nature-kit/tree_palmBend.glb", f"Palm_{i}", location=(px, py, 0), rotation_deg=(0, 0, i * 75), target_height=rng.uniform(5.2, 6.8))
+        add_box(scene, "B_Sand", (80, 16, 0.2), (0, -1.0, -0.1), (0, 0, 0), mat_sand)
+        add_box(scene, "B_Ocean", (120, 90, 0.14), (0, 51.0, -0.08), (0, 0, 0), make_water_mat("Mat_Ocean"))
+        for i, (px, py) in enumerate(((-2.4, 4.2), (2.6, 4.6), (-5.2, 6.0), (5.5, 6.2))):
+            lib.spawn(scene, "nature-kit/tree_palmBend.glb", f"Palm_{i}", location=(px, py, 0), rotation_deg=(0, 0, i * 75), target_height=rng.uniform(4.6, 5.8))
         # Colorful beach umbrella
-        add_cylinder(scene, "Umb_Pole", 0.04, 2.4, (2.2, 1.8, 1.2), mat=make_pbr_mat("Mat_UP", "#E2E8F0"))
-        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.45, radius2=0.08, depth=0.45, location=(2.2, 1.8, 2.45))
+        add_cylinder(scene, "Umb_Pole", 0.04, 2.3, (1.5, 2.2, 1.15), mat=make_pbr_mat("Mat_UP", "#E2E8F0"))
+        bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=1.35, radius2=0.08, depth=0.42, location=(1.5, 2.2, 2.35))
         bpy.context.active_object.data.materials.append(make_pbr_mat("Mat_Umb", "#EF4444", roughness=0.5))
 
     elif env_type == "space_station":

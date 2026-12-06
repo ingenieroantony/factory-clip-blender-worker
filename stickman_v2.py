@@ -296,6 +296,7 @@ class StickmanV2:
             self.mouth = add_box(scene, f"{self.name}_Mouth", (0.082, 0.016, 0.015), (0, ey + 0.006, -0.070), (0, 0, 0), mat_ink, self.head)
         else:
             self.mouth = add_sphere(scene, f"{self.name}_Mouth", 0.034, (0, ey + 0.006, -0.068), (1.12, 0.35, 0.52), mat_ink, self.head, segs=14)
+        self.mouth_base_sz = float(self.mouth.scale.z)
 
         if expr in ("worried", "panic", "shocked", "agony"):
             add_sphere(scene, f"{self.name}_Sweat", 0.032, (0.21, 0.03, 0.075), (0.65, 0.5, 1.4), mat_sweat, self.head, segs=12)
@@ -390,7 +391,7 @@ class StickmanV2:
         self.head.rotation_euler = (math.radians(math.sin(t_sec * 3.0) * 2.8), 0, math.radians(yaw))
 
         if self.speaking and self.expression not in ("agony", "scream", "panic", "shocked", "stern"):
-            self.mouth.scale.z = 0.75 + 0.55 * abs(math.sin(t_sec * 11.0) * math.cos(t_sec * 4.5))
+            self.mouth.scale.z = self.mouth_base_sz * (0.70 + 0.85 * abs(math.sin(t_sec * 11.0) * math.cos(t_sec * 4.5)))
 
         if self.pose in ("walk", "run", "limp_neck"):
             spd = 8.5 if self.pose == "run" else (4.2 if self.pose == "limp_neck" else 5.8)

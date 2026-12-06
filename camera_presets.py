@@ -82,13 +82,13 @@ CAMERA_PRESETS = {
         "lens_mm": 30,
         "dof_fstop": 2.8,
     },
-    # 10. Hospital ER medium clean push-in
+    # 10. Hospital ER medium clean push-in (frames Doctor + ECG Monitor + Grounded Bed!)
     "hospital_wide": {
-        "start_pos": [1.6, -2.2, 1.85],
-        "end_pos": [0.9, -1.3, 1.75],
-        "start_target": [-0.2, 2.2, 1.25],
-        "end_target": [-0.2, 2.2, 1.30],
-        "lens_mm": 28,
+        "start_pos": [1.4, -3.2, 1.85],
+        "end_pos": [0.8, -2.3, 1.75],
+        "start_target": [-0.4, 2.0, 1.25],
+        "end_target": [-0.4, 2.0, 1.30],
+        "lens_mm": 26,
     },
     # 11. Executive NYC skyscraper office dolly
     "office_exec_dolly": {

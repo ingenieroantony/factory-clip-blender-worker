@@ -271,9 +271,10 @@ class DetailedCar:
 
         if self.crash_debris:
             for k in range(14):
-                bit = add_box(scene, f"{self.name}_Deb_{k}", (rng.uniform(0.04, 0.09), rng.uniform(0.04, 0.10), 0.02), (0, y_rear, 0.55), (0, 0, 0), mat_paint if k % 2 == 0 else mat_trim, self.root)
-                vel = Vector((rng.uniform(-1.6, 1.6), rng.uniform(-1.8, 0.8), rng.uniform(1.8, 3.8)))
-                self.debris_bits.append((bit, Vector((rng.uniform(-0.5, 0.5), y_rear, 0.52)), vel))
+                sz_b = (rng.uniform(0.05, 0.11), rng.uniform(0.05, 0.12), 0.022)
+                bit = add_box(scene, f"{self.name}_Deb_{k}", sz_b, (0, y_rear, 0.55), (0, 0, 0), mat_paint if k % 2 == 0 else mat_trim, self.root)
+                vel = Vector((rng.uniform(-1.5, 1.5), rng.uniform(-1.6, 0.6), rng.uniform(1.8, 3.6)))
+                self.debris_bits.append((bit, Vector((rng.uniform(-0.5, 0.5), y_rear, 0.52)), vel, Vector(sz_b)))
 
     def _add_pillar(self, scene, name, p1, p2, r, mat):
         diff = p2 - p1
@@ -319,7 +320,7 @@ class DetailedCar:
             sc = 0.45 + cyc * 0.95
             puff.scale = (sc, sc, sc)
 
-        for bit, origin, vel in self.debris_bits:
+        for bit, origin, vel, base_sc in self.debris_bits:
             if progress < self.crash_at_p and not self.collided:
                 bit.scale = (0.001, 0.001, 0.001)
             else:
@@ -328,7 +329,7 @@ class DetailedCar:
                 loc.z = max(0.03, loc.z)
                 bit.location = loc
                 bit.rotation_euler = (dt_c * 7.0, dt_c * 5.0, dt_c * 9.0)
-                bit.scale = (1.0, 1.0, 1.0)
+                bit.scale = base_sc
 
         if self.siren and self.siren_r_light and self.siren_b_light:
             ph = int(t_sec * 7.5) % 2
