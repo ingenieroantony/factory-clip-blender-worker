@@ -749,6 +749,21 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         scene.collection.objects.link(ko)
 
     elif env_type in (
+        "police_station",
+        "underwater_ocean",
+        "living_room",
+        "gym_fitness",
+        "school_classroom",
+        "subway_train",
+        "bar_nightclub",
+        "forest_camp",
+        "mountain_snow",
+        "shopping_mall",
+    ):
+        from world_sets_v5 import build_v5_environment
+        world_anims.extend(build_v5_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
+
+    elif env_type in (
         "courtroom",
         "bank_vault",
         "hospital_er",

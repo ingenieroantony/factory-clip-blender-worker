@@ -177,7 +177,7 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
                 add_box(scene, f"Shelf_{side}_{y}", (1.1, 3.6, 2.4), (sx, y, 1.2), (0, 0, 0), mat_shelf)
                 for lvl in (0.65, 1.35, 2.05):
                     for fy in (-1.2, 0.0, 1.2):
-                        lib.spawn(scene, rng.choice(foods), f"Food_{side}_{y}_{lvl}_{fy}", location=(sx * 0.78, y + fy, lvl), target_height=0.36)
+                        lib.spawn(scene, rng.choice(foods), f"Food_{side}_{y}_{lvl}_{fy}", location=(sx * 0.78, y + fy, lvl), scale=0.65)
         add_box(scene, "SM_Sign", (3.8, 0.12, 0.9), (0, 8.0, 3.6), (0, 0, 0), make_pbr_mat("Mat_SMSign", "#DC2626"))
         add_text_3d(scene, "SM_Txt", opts.get("sign_text", "MEGA SALE 50%"), (0, 7.92, 3.6), (90, 0, 0), size=0.38, extrude=0.02, mat=make_pbr_mat("Mat_SMW", "#FFFFFF", emission="#FFFFFF", emission_strength=1.5))
         # Enclosed supermarket walls, ceiling fluorescent strips, refrigerated cooler, checkout counter & shopping cart!

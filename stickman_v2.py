@@ -158,6 +158,41 @@ class StickmanV2:
         scene.collection.objects.link(self.leg_r_piv)
 
         self._build_limbs_and_props(scene, r_limb, hip_z, mat_ink)
+        self._apply_comic_outline(cfg.get("outline_width", 0.011))
+
+    def _apply_comic_outline(self, thickness=0.011):
+        """Inverted-Hull crisp comic/cartoon black ink outline (Zack D. / Stickman 3D million-view pop!)."""
+        if not thickness or thickness <= 0:
+            return
+        mat_out = bpy.data.materials.get("Mat_ComicOutline_Ink")
+        if mat_out is None:
+            mat_out = bpy.data.materials.new("Mat_ComicOutline_Ink")
+            mat_out.use_nodes = True
+            nt = mat_out.node_tree
+            nt.nodes.clear()
+            out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+            em_n = nt.nodes.new("ShaderNodeEmission")
+            em_n.inputs["Color"].default_value = (0.015, 0.018, 0.024, 1.0)
+            em_n.inputs["Strength"].default_value = 1.0
+            nt.links.new(em_n.outputs["Emission"], out_n.inputs["Surface"])
+            mat_out.use_backface_culling = True
+            if hasattr(mat_out, "use_backface_culling_shadow"):
+                mat_out.use_backface_culling_shadow = True
+
+        # Apply crisp ink rim to torso & major clothing meshes (Head already has HeadRim!)
+        for obj in list(self.body_pivot.children):
+            if obj.type != "MESH" or not obj.data:
+                continue
+            if any(k in obj.name for k in ("Torso", "Shoulders", "Dress", "Coat", "Vest", "Robe")):
+                try:
+                    obj.data.materials.append(mat_out)
+                    mod = obj.modifiers.new(name="ComicOutline", type="SOLIDIFY")
+                    mod.thickness = thickness
+                    mod.offset = 1.0
+                    mod.use_flip_normals = True
+                    mod.material_offset = len(obj.data.materials) - 1
+                except Exception:
+                    pass
 
     def _build_outfit(self, scene, torso_h, torso_mid_z, hip_z, sh_z, mat_ink, mat_white, mat_shirt):
         o = self.outfit
