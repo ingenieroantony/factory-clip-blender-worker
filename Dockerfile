@@ -23,13 +23,16 @@ RUN wget -q "https://download.blender.org/release/Blender4.5/blender-${BLENDER_V
 
 WORKDIR /app
 
-# Install RunPod Python SDK
 RUN pip3 install --no-cache-dir runpod==1.7.9
 
-# Download and bake the 6 Kenney CC0 3D GLB kits (~695 models, ~20 MB)
+# Download and bake all 12 Kenney CC0 3D GLB kits (~1,200+ models)
 COPY download_assets.py /app/download_assets.py
 RUN python3 /app/download_assets.py
 
+COPY mat_utils.py /app/mat_utils.py
+COPY stickman_v2.py /app/stickman_v2.py
+COPY detailed_cars.py /app/detailed_cars.py
+COPY world_sets.py /app/world_sets.py
 COPY blender_director.py /app/blender_director.py
 COPY handler.py /app/handler.py
 
