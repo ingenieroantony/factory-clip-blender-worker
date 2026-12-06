@@ -101,13 +101,15 @@ def handler(job):
         frames_dir = os.path.join(out_dir, "frames")
         mp4_path = os.path.join(out_dir, "render.mp4")
 
+        # Detect rendered frame extension (jpg or png)
+        frame_ext = "jpg" if os.path.exists(os.path.join(frames_dir, "frame_00001.jpg")) else "png"
         ff_cmd = [
             "ffmpeg",
             "-y",
             "-framerate",
             str(fps),
             "-i",
-            os.path.join(frames_dir, "frame_%05d.png"),
+            os.path.join(frames_dir, f"frame_%05d.{frame_ext}"),
             "-c:v",
             "libx264",
             "-preset",

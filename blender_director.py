@@ -170,7 +170,8 @@ def configure_render(scene, width, height, fps, samples=28, engine_pref="CYCLES"
     scene.render.resolution_y = height
     scene.render.resolution_percentage = 100
     scene.render.fps = fps
-    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = 95
     scene.render.image_settings.color_mode = "RGB"
     scene.render.use_persistent_data = True
 
@@ -255,24 +256,24 @@ def setup_world(scene, time_of_day="night", weather="clear"):
         sky.sky_type = "NISHITA"
         sky.sun_disc = True
         if time_of_day == "day":
-            sky.sun_elevation = math.radians(42)
+            sky.sun_elevation = math.radians(38)
             sky.sun_rotation = math.radians(135)
-            sky.air_density = 1.1
-            sky.dust_density = 0.8
-            bg.inputs["Strength"].default_value = 0.85
-            scene.view_settings.exposure = -0.35
+            sky.air_density = 1.2
+            sky.dust_density = 1.0
+            bg.inputs["Strength"].default_value = 0.55
+            scene.view_settings.exposure = -1.65
         elif time_of_day in ("sunset", "golden_hour"):
-            sky.sun_elevation = math.radians(9)
-            sky.sun_rotation = math.radians(110)
-            sky.air_density = 1.6
-            sky.dust_density = 2.4
-            bg.inputs["Strength"].default_value = 0.72
-            scene.view_settings.exposure = -0.15
+            sky.sun_elevation = math.radians(7.5)
+            sky.sun_rotation = math.radians(115)
+            sky.air_density = 1.8
+            sky.dust_density = 2.6
+            bg.inputs["Strength"].default_value = 0.55
+            scene.view_settings.exposure = -1.25
         else:
-            sky.sun_elevation = math.radians(24)
+            sky.sun_elevation = math.radians(22)
             sky.sun_rotation = math.radians(70)
-            bg.inputs["Strength"].default_value = 0.78
-            scene.view_settings.exposure = -0.25
+            bg.inputs["Strength"].default_value = 0.55
+            scene.view_settings.exposure = -1.45
         links.new(sky.outputs["Color"], bg.inputs["Color"])
         links.new(bg.outputs["Background"], out.inputs["Surface"])
 
@@ -441,11 +442,12 @@ def add_box(scene, name, size=(1, 1, 1), location=(0, 0, 0), rotation_deg=(0, 0,
     return ob
 
 
-def add_cylinder(scene, name, radius=0.05, depth=1.0, location=(0, 0, 0), rotation_deg=(0, 0, 0), mat=None, parent=None, verts=16):
+def add_cylinder(scene, name, radius=0.05, depth=1.0, location=(0, 0, 0), rotation_deg=(0, 0, 0), mat=None, parent=None, verts=20):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=radius, depth=depth, location=location)
     ob = bpy.context.active_object
     ob.name = name
     ob.rotation_euler = tuple(math.radians(a) for a in rotation_deg)
+    bpy.ops.object.shade_smooth()
     if mat:
         ob.data.materials.append(mat)
     if parent:
@@ -453,11 +455,12 @@ def add_cylinder(scene, name, radius=0.05, depth=1.0, location=(0, 0, 0), rotati
     return ob
 
 
-def add_sphere(scene, name, radius=0.1, location=(0, 0, 0), scale=(1, 1, 1), mat=None, parent=None, segs=20):
+def add_sphere(scene, name, radius=0.1, location=(0, 0, 0), scale=(1, 1, 1), mat=None, parent=None, segs=28):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segs, ring_count=segs // 2, radius=radius, location=location)
     ob = bpy.context.active_object
     ob.name = name
     ob.scale = scale
+    bpy.ops.object.shade_smooth()
     if mat:
         ob.data.materials.append(mat)
     if parent:
@@ -472,11 +475,12 @@ def add_limb(scene, name, p1, p2, radius, mat, parent):
     if length < 1e-4:
         return None
     mid = (v1 + v2) * 0.5
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius, depth=length, location=mid)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=length, location=mid)
     ob = bpy.context.active_object
     ob.name = name
     ob.rotation_mode = "QUATERNION"
     ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(diff.normalized())
+    bpy.ops.object.shade_smooth()
     ob.data.materials.append(mat)
     ob.parent = parent
     return ob
@@ -752,37 +756,40 @@ class AnimatedCar:
         self.is_police = ("police" in model.lower()) or bool(cfg.get("siren", False))
         self.headlights = bool(cfg.get("headlights", True))
 
-        self.root = lib.spawn(scene, f"car-kit/{model}", self.name, location=self.start_pos, rotation_deg=(0, 0, self.rot_z_deg), target_height=float(cfg.get("height", 1.72)))
-        if not self.root:
-            self.root = bpy.data.objects.new(self.name, None)
-            scene.collection.objects.link(self.root)
+        self.root = bpy.data.objects.new(self.name, None)
+        self.root.empty_display_type = "PLAIN_AXES"
+        self.root.location = Vector(self.start_pos)
+        self.root.rotation_euler = Euler((0, 0, math.radians(self.rot_z_deg)), "XYZ")
+        scene.collection.objects.link(self.root)
 
-        # In Kenney car-kit, cars face +Y or +Z? Let's verify: Kenney cars face +Z in gltf -> after blender glTF Y-up->Z-up conversion, front is -Y or +Y.
-        # Actually Kenney car-kit front faces +Y in Blender! We add headlights at local +Y (or configurable).
+        # Spawn Kenney car-kit model rotated 180 deg in Z inside self.root so local +Y is car front!
+        car_mesh_root = lib.spawn(scene, f"car-kit/{model}", f"{self.name}_Mesh", location=(0, 0, 0), rotation_deg=(0, 0, 180), target_height=float(cfg.get("height", 1.72)))
+        if car_mesh_root:
+            car_mesh_root.parent = self.root
+
         fwd = float(cfg.get("forward_sign", 1.0))
 
-        # Real Spotlights for headlights + emissive lens spheres
+        # Real Spotlights for headlights + flush emissive lenses
         if self.headlights:
-            mat_hl = make_pbr_mat(f"Mat_{self.name}_HL", "#FFF7D6", emission="#FFF7D6", emission_strength=16.0)
-            for side, lx in (("L", -0.58), ("R", 0.58)):
-                add_sphere(scene, f"{self.name}_HLLens_{side}", radius=0.10, location=(lx, 1.55 * fwd, 0.56), mat=mat_hl, parent=self.root, segs=10)
+            mat_hl = make_pbr_mat(f"Mat_{self.name}_HL", "#FFF7D6", emission="#FFF7D6", emission_strength=18.0)
+            for side, lx in (("L", -0.44), ("R", 0.44)):
+                add_sphere(scene, f"{self.name}_HLLens_{side}", radius=0.075, location=(lx, 1.38 * fwd, 0.52), mat=mat_hl, parent=self.root, segs=12)
                 sp_data = bpy.data.lights.new(f"{self.name}_Spot_{side}", type="SPOT")
-                sp_data.energy = float(cfg.get("headlight_energy", 2200.0))
-                sp_data.color = (1.0, 0.96, 0.85)
+                sp_data.energy = float(cfg.get("headlight_energy", 2600.0))
+                sp_data.color = (1.0, 0.96, 0.86)
                 sp_data.spot_size = math.radians(52)
-                sp_data.spot_blend = 0.45
-                sp_data.shadow_soft_size = 0.18
+                sp_data.spot_blend = 0.48
+                sp_data.shadow_soft_size = 0.16
                 sp = bpy.data.objects.new(f"{self.name}_Spot_{side}", sp_data)
-                sp.location = (lx, 1.68 * fwd, 0.62)
-                # Point along +Y (or -Y) angled slightly downward (-8 deg)
+                sp.location = (lx, 1.52 * fwd, 0.58)
                 sp.rotation_euler = (math.radians(82 if fwd > 0 else -82), 0, 0)
                 sp.parent = self.root
                 scene.collection.objects.link(sp)
 
-            # Red tail lights
-            mat_tl = make_pbr_mat(f"Mat_{self.name}_TL", "#EF4444", emission="#EF4444", emission_strength=10.0)
-            for side, lx in (("L", -0.56), ("R", 0.56)):
-                add_sphere(scene, f"{self.name}_TLLens_{side}", radius=0.09, location=(lx, -1.55 * fwd, 0.58), mat=mat_tl, parent=self.root, segs=10)
+            # Red tail lights flush at rear (-Y)
+            mat_tl = make_pbr_mat(f"Mat_{self.name}_TL", "#EF4444", emission="#FF1E1E", emission_strength=12.0)
+            for side, lx in (("L", -0.44), ("R", 0.44)):
+                add_sphere(scene, f"{self.name}_TLLens_{side}", radius=0.070, location=(lx, -1.38 * fwd, 0.54), mat=mat_tl, parent=self.root, segs=12)
 
         # Flashing Police Siren (Red + Blue emissive beacons + real Point Lights!)
         self.siren_r_light = None
@@ -1264,9 +1271,10 @@ def render_storyboard(spec, out_dir):
                 cam.data.dof.focus_distance = max(1.0, (ctgt - cpos).length)
 
             if preview_only:
+                scene.render.image_settings.file_format = "PNG"
                 scene.render.filepath = os.path.join(out_dir, f"shot_{s_idx:02d}_preview.png")
             else:
-                scene.render.filepath = os.path.join(frames_dir, f"frame_{global_frame:05d}.png")
+                scene.render.filepath = os.path.join(frames_dir, f"frame_{global_frame:05d}.jpg")
                 global_frame += 1
 
             bpy.ops.render.render(write_still=True)
