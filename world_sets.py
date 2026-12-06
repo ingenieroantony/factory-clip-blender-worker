@@ -246,10 +246,29 @@ def _add_highway_core(scene, lib, time_of_day, weather, rng):
         for lx in (-3.6, 0.0, 3.6):
             add_box(scene, f"HW_Dash_{lx}_{y}", (0.15, 3.4, 0.01), (lx, y, 0.026), (0, 0, 0), mat_wht)
 
-    # Concrete highway barriers (exact Dale look!)
+    # Concrete highway barriers + roadside reflectors, speed signs, boulders & bushes!
     mat_conc = make_pbr_mat("Mat_Concrete", "#CBD5E1" if is_day else "#64748B", roughness=0.78)
     add_box(scene, "HW_WallL", (0.45, 250.0, 1.05), (-8.4, 25, 0.50), (0, 0, 0), mat_conc)
     add_box(scene, "HW_WallR", (0.45, 250.0, 1.05), (8.4, 25, 0.50), (0, 0, 0), mat_conc)
+    mat_ref = make_pbr_mat("Mat_HWRef", "#FACC15", emission="#FACC15", emission_strength=2.5)
+    for ry in range(-20, 110, 14):
+        add_box(scene, f"HW_RefL_{ry}", (0.08, 0.22, 0.14), (-8.15, ry, 0.96), (0, 0, 0), mat_ref)
+        add_box(scene, f"HW_RefR_{ry}", (0.08, 0.22, 0.14), (8.15, ry, 0.96), (0, 0, 0), mat_ref)
+    # Roadside Speed Limit signs & Billboard for lived-in highway feel
+    mat_spd_w = make_pbr_mat("Mat_SpdW", "#F8FAFC", roughness=0.35)
+    mat_spd_b = make_pbr_mat("Mat_SpdB", "#0F172A", roughness=0.4)
+    for sy in (14.0, 62.0):
+        add_cylinder(scene, f"SpdPole_{sy}", 0.05, 3.2, (9.4, sy, 1.6), mat=make_pbr_mat(f"Mat_SP_{sy}", "#94A3B8", metallic=0.6))
+        add_box(scene, f"SpdSign_{sy}", (1.1, 0.08, 1.35), (9.4, sy - 0.06, 2.75), (0, 0, 0), mat_spd_w)
+        add_text_3d(scene, f"SpdTxt_{sy}", "65\nMPH", (9.4, sy - 0.12, 2.75), (90, 0, 0), size=0.34, extrude=0.01, mat=mat_spd_b)
+    # Highway Roadside Billboard on left side
+    add_cylinder(scene, "HW_BBPole", 0.32, 7.5, (-13.5, 52.0, 3.75), mat=mat_conc)
+    add_box(scene, "HW_BBBoard", (6.8, 0.25, 3.2), (-13.5, 51.8, 7.4), (0, 0, 16), make_pbr_mat("Mat_BBBg", "#1E3A8A", emission="#1D4ED8", emission_strength=0.45))
+    add_text_3d(scene, "HW_BBTxt", "CITY 12 MI", (-13.4, 51.55, 7.4), (90, 0, 16), size=0.62, extrude=0.02, mat=make_pbr_mat("Mat_BBW", "#FACC15", emission="#FACC15", emission_strength=1.2))
+    for i in range(28):
+        side = -1 if i % 2 == 0 else 1
+        bx, by = side * rng.uniform(9.6, 16.5), rng.uniform(-20.0, 105.0)
+        lib.spawn(scene, rng.choice(["nature-kit/plant_bushLarge.glb", "nature-kit/rock_largeA.glb"]), f"HWBrush_{i}", location=(bx, by, -0.02), target_height=rng.uniform(0.8, 1.6))
 
     # Green Overhead Highway Gantry Sign with real 3D white exit text!
     mat_gantry = make_pbr_mat("Mat_Gantry", "#94A3B8", metallic=0.7, roughness=0.35)
@@ -393,8 +412,22 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         mat_frame = make_pbr_mat("Mat_HouseFrame", "#1E293B", roughness=0.45)
         add_box(scene, "House_Main", (13.0, 7.5, 6.2), (1.0, 14.5, 3.1), (0, 0, 0), mat_siding)
         add_box(scene, "House_Roof", (13.8, 8.2, 1.4), (1.0, 14.5, 6.7), (0, 0, 0), mat_roof, bevel=0.25)
-        # Garage door
+        # Garage door + Front Porch + Red Front Door + Picket Fence + Garden Bushes + Trash Bin + Streetlamp!
         add_box(scene, "House_GarageDoor", (4.4, 0.15, 2.7), (-2.6, 10.72, 1.35), (0, 0, 0), make_pbr_mat("Mat_GarDoor", "#E2E8F0", roughness=0.5))
+        add_box(scene, "House_Porch", (3.2, 1.8, 0.35), (1.0, 9.85, 0.175), (0, 0, 0), mat_drive)
+        add_box(scene, "House_Door", (1.1, 0.14, 2.25), (1.0, 10.72, 1.48), (0, 0, 0), make_pbr_mat("Mat_RedDoor", "#B91C1C", roughness=0.4))
+        add_sphere(scene, "House_PorchLamp", 0.14, (1.85, 10.65, 2.35), mat=make_pbr_mat("Mat_PLamp", "#FEF08A", emission="#FDE047", emission_strength=6.0), segs=10)
+        # White picket fence along left/right property edges
+        mat_fenc = make_pbr_mat("Mat_FenceW", "#F8FAFC", roughness=0.55)
+        for fy in range(-4, 11, 2):
+            add_box(scene, f"FenceR_{fy}", (0.12, 1.8, 1.05), (7.6, fy, 0.52), (0, 0, 0), mat_fenc)
+            add_box(scene, f"FenceL_{fy}", (0.12, 1.8, 1.05), (-6.8, fy, 0.52), (0, 0, 0), mat_fenc)
+        # Landscaped shrubs along house wall + curbside trash bin + park bench + streetlamp
+        for bx in (2.4, 3.8, 5.2, 6.4):
+            lib.spawn(scene, "nature-kit/plant_bushLarge.glb", f"YardBush_{bx}", location=(bx, 9.8, -0.02), target_height=1.05)
+        add_box(scene, "Yard_TrashBin", (0.62, 0.62, 1.05), (-5.6, 4.5, 0.525), (0, 0, 12), make_pbr_mat("Mat_Bin", "#1E293B", roughness=0.5), bevel=0.04)
+        lib.spawn(scene, "furniture-kit/bench.glb", "Yard_Bench", location=(4.8, 3.2, 0.0), rotation_deg=(0, 0, -35), target_height=0.85)
+        lib.spawn(scene, "city-kit-roads/light-curved.glb", "Yard_Lamp", location=(-6.2, -5.8, 0.0), rotation_deg=(0, 0, 90), target_height=6.2)
         # Windows
         for wx, wz in ((2.6, 2.1), (5.2, 2.1), (-2.6, 4.7), (1.4, 4.7), (5.0, 4.7)):
             add_box(scene, f"WinF_{wx}_{wz}", (1.5, 0.16, 1.5), (wx, 10.72, wz), (0, 0, 0), mat_frame)
@@ -464,7 +497,14 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
             cz = rng.uniform(0.08, max_h)
             add_box(scene, f"CashB_{i}", (rng.uniform(0.45, 0.85), rng.uniform(0.25, 0.45), rng.uniform(0.14, 0.30)), (cx, cy, cz), (rng.uniform(-14, 14), rng.uniform(-14, 14), rng.uniform(0, 180)), mat_dol)
 
-        # Warm garage sconce light + crisp night moonlight fill
+        # Warm garage sconce light + RICH GARAGE SET DRESSING (tool chest, shelving, workbench, hanging lamp, shrubs!)
+        add_box(scene, "Gar_Bench", (2.2, 0.75, 0.92), (-2.5, 9.6, 0.46), (0, 0, 0), make_wood_mat(dark=True))
+        add_box(scene, "Gar_ToolChest", (0.95, 0.55, 1.15), (2.4, 9.4, 0.575), (0, 0, -10), make_pbr_mat("Mat_TChest", "#DC2626", metallic=0.5, roughness=0.3), bevel=0.03)
+        lib.spawn(scene, "furniture-kit/bookcaseOpen.glb", "Gar_Shelf", location=(2.6, 7.6, 0.0), rotation_deg=(0, 0, -90), target_height=2.1)
+        add_box(scene, "Gar_FlorLamp", (2.4, 0.18, 0.08), (0.0, 7.2, 3.45), (0, 0, 0), make_pbr_mat("Mat_GLmp", "#F8FAFC", emission="#FEF08A", emission_strength=9.0))
+        add_box(scene, "Gar_Trash", (0.58, 0.58, 0.95), (-4.2, 4.6, 0.475), (0, 0, 15), make_pbr_mat("Mat_GBin", "#1E293B", roughness=0.5), bevel=0.04)
+        for bx in (-6.0, -4.6, 4.6, 6.0):
+            lib.spawn(scene, "nature-kit/plant_bushLarge.glb", f"GarBush_{bx}", location=(bx, 4.8, -0.02), target_height=1.15)
         gl = bpy.data.lights.new("GarLight", type="POINT")
         gl.color = (1.0, 0.88, 0.65)
         gl.energy = 1600.0
@@ -573,9 +613,19 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         slo = bpy.data.objects.new("StringGlow", sl)
         slo.location = (0.0, 0.6, 2.4)
         scene.collection.objects.link(slo)
-        # House facade with glowing warm patio door behind
+        # House facade + RICH BACKYARD POOL SET DRESSING (loungers, patio table+umbrella, privacy fence, plants, lanterns!)
         add_box(scene, "Pool_House", (11.0, 4.0, 5.0), (0, 6.5, 2.5), (0, 0, 0), make_pbr_mat("Mat_PHouse", "#334155", roughness=0.6))
         add_box(scene, "Pool_PatioWin", (2.4, 0.15, 2.8), (1.5, 4.45, 1.45), (0, 0, 0), make_pbr_mat("Mat_PWin", "#FDE68A", emission="#FBBF24", emission_strength=3.5))
+        lib.spawn(scene, "furniture-kit/loungeChairRelax.glb", "Pool_LngL", location=(-3.6, 0.8, 0.0), rotation_deg=(0, 0, 35), target_height=0.72)
+        lib.spawn(scene, "furniture-kit/loungeChairRelax.glb", "Pool_LngR", location=(3.6, 0.6, 0.0), rotation_deg=(0, 0, -35), target_height=0.72)
+        lib.spawn(scene, "furniture-kit/tableRound.glb", "Pool_PatTab", location=(-3.4, 3.2, 0.0), target_height=0.76)
+        lib.spawn(scene, "food-kit/cup-coffee.glb", "Pool_Drink", location=(-3.4, 3.2, 0.76), target_height=0.18)
+        mat_pfence = make_wood_mat(dark=True)
+        add_box(scene, "Pool_FenceL", (0.18, 12.0, 2.2), (-5.8, 1.5, 1.1), (0, 0, 0), mat_pfence)
+        add_box(scene, "Pool_FenceR", (0.18, 12.0, 2.2), (5.8, 1.5, 1.1), (0, 0, 0), mat_pfence)
+        for px, py in ((-4.8, 4.0), (4.8, 4.0), (-4.8, -1.8), (4.8, -1.8)):
+            lib.spawn(scene, "nature-kit/plant_bushLarge.glb", f"PoolPl_{px}_{py}", location=(px, py, 0.0), target_height=1.15)
+            add_sphere(scene, f"PoolLan_{px}_{py}", 0.12, (px * 0.72, py, 0.42), mat=mat_bulb, segs=10)
 
     elif env_type == "city_finance":
         # Capital Mindset Flagship 3D Financial District (skyscrapers, glossy floor, gold/emerald aesthetic!)
@@ -589,6 +639,22 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
             for side, sx, rz in (("L", -13.5, 90), ("R", 13.5, -90)):
                 mdl = skyscrapers[(i * 2 + (0 if side == "L" else 1)) % len(skyscrapers)]
                 lib.spawn(scene, mdl, f"FinBldg_{side}_{y}", location=(sx, y, 0.16), rotation_deg=(0, 0, rz), target_height=rng.uniform(16.0, 32.0))
+        # Street furniture, crosswalk stripes, streetlamps, bollards & glowing Wall Street LED tickers!
+        mat_cw = make_pbr_mat("Mat_FinCW", "#E2E8F0", roughness=0.5)
+        for cx in (-5.2, -3.4, -1.6, 0.2, 2.0, 3.8, 5.6):
+            add_box(scene, f"FinCW_{cx}", (0.85, 3.2, 0.015), (cx, 6.0, 0.028), (0, 0, 0), mat_cw)
+        mat_tick_g = make_pbr_mat("Mat_TickG", "#10B981", emission="#10B981", emission_strength=3.5)
+        mat_tick_y = make_pbr_mat("Mat_TickY", "#F59E0B", emission="#F59E0B", emission_strength=3.2)
+        for ty in (14.0, 36.0):
+            add_box(scene, f"FinLED_L_{ty}", (0.3, 6.2, 1.35), (-8.6, ty, 5.8), (0, 0, 0), make_pbr_mat(f"Mat_LB_{ty}", "#020617"))
+            add_text_3d(scene, f"FinTxt_L_{ty}", "S&P +4.8%  BTC UP", (-8.35, ty, 5.8), (90, 0, 90), size=0.45, extrude=0.02, mat=mat_tick_g)
+            add_box(scene, f"FinLED_R_{ty}", (0.3, 6.2, 1.35), (8.6, ty, 6.4), (0, 0, 0), make_pbr_mat(f"Mat_RB_{ty}", "#020617"))
+            add_text_3d(scene, f"FinTxt_R_{ty}", "WALL ST  LIVE", (8.35, ty, 6.4), (90, 0, -90), size=0.48, extrude=0.02, mat=mat_tick_y)
+        for ly in (-4, 14, 32, 50):
+            lib.spawn(scene, "city-kit-roads/light-curved.glb", f"FinLpL_{ly}", location=(-7.6, ly, 0.16), rotation_deg=(0, 0, 90), target_height=6.8)
+            lib.spawn(scene, "city-kit-roads/light-curved.glb", f"FinLpR_{ly}", location=(7.6, ly, 0.16), rotation_deg=(0, 0, -90), target_height=6.8)
+            lib.spawn(scene, "furniture-kit/bench.glb", f"FinBnL_{ly}", location=(-8.8, ly + 4.0, 0.16), rotation_deg=(0, 0, 90), target_height=0.82)
+            lib.spawn(scene, "furniture-kit/bench.glb", f"FinBnR_{ly}", location=(8.8, ly + 4.0, 0.16), rotation_deg=(0, 0, -90), target_height=0.82)
         # Dramatic gold & emerald financial key lights
         for lname, col, loc, en in (("FinKeyG", (1.0, 0.84, 0.45), (5, -6, 9), 1800), ("FinRimE", (0.10, 0.95, 0.60), (-6, 12, 8), 1400)):
             ld = bpy.data.lights.new(lname, type="POINT")
@@ -599,14 +665,45 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
             scene.collection.objects.link(lo)
 
     elif env_type == "science_anatomy":
-        # Mundo Curioso 3D Flagship Dark Science / Anatomy / Space Lab!
-        mat_floor = make_pbr_mat("Mat_SciFloor", "#090D16", metallic=0.25, roughness=0.22)
+        # Mundo Curioso 3D Flagship Futuristic 3D Medical & Science Hologram Lab (NEVER empty or dark!)
+        mat_floor = make_pbr_mat("Mat_SciFloor", "#0F172A", metallic=0.25, roughness=0.22)
+        mat_wall = make_pbr_mat("Mat_SciWall", "#1E293B", metallic=0.35, roughness=0.42)
+        mat_cyan = make_pbr_mat("Mat_SciCyan", "#38BDF8", emission="#38BDF8", emission_strength=4.5)
+        mat_teal = make_pbr_mat("Mat_SciTeal", "#0EA5E9", emission="#0284C7", emission_strength=2.2)
+        mat_glass = make_pbr_mat("Mat_SciGlass", "#BAE6FD", roughness=0.1, alpha=0.35)
         bpy.ops.mesh.primitive_plane_add(size=80.0, location=(0, 0, 0))
         bpy.context.active_object.data.materials.append(mat_floor)
+        # Curved futuristic lab walls + backlit holographic panels!
+        add_box(scene, "Sci_WallB", (14.0, 0.25, 6.0), (0, 5.2, 3.0), (0, 0, 0), mat_wall)
+        add_box(scene, "Sci_WallL", (0.25, 14.0, 6.0), (-5.2, 1.0, 3.0), (0, 0, 0), mat_wall)
+        add_box(scene, "Sci_WallR", (0.25, 14.0, 6.0), (5.2, 1.0, 3.0), (0, 0, 0), mat_wall)
+        # Central Holographic Pedestal + glowing rings!
+        add_cylinder(scene, "Sci_PedBase", 1.35, 0.22, (0, 0, 0.11), mat=make_pbr_mat("Mat_Ped", "#334155", metallic=0.75, roughness=0.2), verts=32)
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.38, minor_radius=0.04, location=(0, 0, 0.24))
+        bpy.context.active_object.data.materials.append(mat_cyan)
+        bpy.ops.mesh.primitive_torus_add(major_radius=2.15, minor_radius=0.03, location=(0, 0, 0.04))
+        bpy.context.active_object.data.materials.append(mat_teal)
+        # Twin glowing lab data monitors + 4 glass bio-specimen pods flanking background!
+        for side, sx in (("L", -2.6), ("R", 2.6)):
+            add_box(scene, f"Sci_Desk_{side}", (1.75, 0.85, 0.92), (sx, 2.8, 0.46), (0, 0, -25 if side == "L" else 25), mat_wall, bevel=0.03)
+            add_box(scene, f"Sci_Scr_{side}", (1.35, 0.08, 0.85), (sx, 3.0, 1.48), (0, 0, -25 if side == "L" else 25), mat_teal)
+            add_cylinder(scene, f"Sci_PodBase_{side}", 0.46, 0.35, (sx * 1.35, 4.1, 0.175), mat=mat_wall)
+            add_cylinder(scene, f"Sci_PodGlass_{side}", 0.40, 2.4, (sx * 1.35, 4.1, 1.55), mat=mat_glass)
+            add_cylinder(scene, f"Sci_PodCore_{side}", 0.14, 2.1, (sx * 1.35, 4.1, 1.55), mat=mat_cyan)
+            add_cylinder(scene, f"Sci_PodCap_{side}", 0.48, 0.25, (sx * 1.35, 4.1, 2.85), mat=mat_wall)
+        # Overhead circular lab ring light + floating DATA banner
+        bpy.ops.mesh.primitive_torus_add(major_radius=2.2, minor_radius=0.06, location=(0, 0, 4.1))
+        bpy.context.active_object.data.materials.append(mat_cyan)
+        add_text_3d(scene, "Sci_LabHdr", opts.get("lab_title", "BIO-SCAN 3D"), (0, 5.0, 3.85), (90, 0, 0), size=0.45, extrude=0.02, mat=mat_cyan)
+        # Auto-spawn hero 3D organ when env_opts['organ'] is requested (heart / brain / dna)!
+        organ = (opts.get("organ") or "").lower()
+        if organ in ("heart", "brain", "dna"):
+            otype = "anatomy_heart" if organ == "heart" else ("anatomy_brain" if organ == "brain" else "dna_helix")
+            world_anims.extend(build_props_v2(scene, lib, [{"type": otype, "pos": [0, 0, 1.65]}]))
         for lname, en, col, loc, rot, sz in (
-            ("SciKey", 850.0, (0.95, 0.96, 1.0), (4.0, -4.5, 4.8), (52, 0, 38), 2.8),
-            ("SciCyan", 620.0, (0.15, 0.78, 1.0), (-4.5, 2.5, 3.5), (58, 0, -115), 2.4),
-            ("SciPink", 480.0, (1.0, 0.25, 0.45), (3.5, 4.5, 3.2), (-52, 0, 28), 2.2),
+            ("SciKey", 980.0, (0.95, 0.96, 1.0), (4.0, -4.5, 4.8), (52, 0, 38), 2.8),
+            ("SciCyan", 750.0, (0.15, 0.78, 1.0), (-4.5, 2.5, 3.5), (58, 0, -115), 2.4),
+            ("SciPink", 580.0, (1.0, 0.28, 0.48), (3.5, 4.5, 3.2), (-52, 0, 28), 2.2),
         ):
             ld = bpy.data.lights.new(lname, type="AREA")
             ld.energy = en
@@ -623,18 +720,32 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         add_box(scene, "Rm_Floor", (10, 10, 0.1), (0, 0, -0.05), (0, 0, 0), mat_wood)
         add_box(scene, "Rm_WallB", (10, 0.15, 4.2), (0, 4.2, 2.1), (0, 0, 0), mat_wall)
         add_box(scene, "Rm_WallL", (0.15, 10, 4.2), (-4.2, 0, 2.1), (0, 0, 0), mat_wall)
-        lib.spawn(scene, "furniture-kit/desk.glb", "Rm_Desk", location=(0, 2.5, 0), rotation_deg=(0, 0, 180), target_height=0.82)
-        lib.spawn(scene, "furniture-kit/chairDesk.glb", "Rm_Chair", location=(0, 1.8, 0), rotation_deg=(0, 0, 0), target_height=0.95)
-        lib.spawn(scene, "furniture-kit/laptop.glb", "Rm_Laptop", location=(0, 2.55, 0.82), rotation_deg=(0, 0, 180), target_height=0.30)
-        lib.spawn(scene, "furniture-kit/bedDouble.glb", "Rm_Bed", location=(-2.6, 2.2, 0), rotation_deg=(0, 0, 90), target_height=0.85)
+        add_box(scene, "Rm_WallR", (0.15, 10, 4.2), (4.2, 0, 2.1), (0, 0, 0), mat_wall)
+        # Cozy real bedroom/study set dressing (window+curtains, rug, wall posters, nightstand+lamp, plant, books, coffee!)
+        add_box(scene, "Rm_Rug", (4.2, 3.4, 0.025), (0.0, 0.8, 0.012), (0, 0, 0), make_pbr_mat("Mat_RmRug", "#1D4ED8", roughness=0.88))
+        add_box(scene, "Rm_WinGlass", (2.1, 0.08, 1.65), (0.0, 4.08, 2.45), (0, 0, 0), make_pbr_mat("Mat_RmWin", "#7DD3FC" if not is_night else "#0F172A", emission="#7DD3FC" if not is_night else "#1E293B", emission_strength=1.4))
+        add_box(scene, "Rm_CurtL", (0.38, 0.14, 2.1), (-1.15, 4.02, 2.40), (0, 0, 0), make_pbr_mat("Mat_Curt", "#475569", roughness=0.85))
+        add_box(scene, "Rm_CurtR", (0.38, 0.14, 2.1), (1.15, 4.02, 2.40), (0, 0, 0), make_pbr_mat("Mat_Curt2", "#475569", roughness=0.85))
+        add_box(scene, "Rm_Poster1", (0.85, 0.05, 1.15), (-2.4, 4.08, 2.35), (0, 0, 0), make_pbr_mat("Mat_Pst1", "#F59E0B", roughness=0.45))
+        add_box(scene, "Rm_Poster2", (0.75, 0.05, 1.00), (2.4, 4.08, 2.35), (0, 0, 0), make_pbr_mat("Mat_Pst2", "#EC4899", roughness=0.45))
+        lib.spawn(scene, "furniture-kit/desk.glb", "Rm_Desk", location=(0, 2.6, 0), rotation_deg=(0, 0, 180), target_height=0.82)
+        lib.spawn(scene, "furniture-kit/chairDesk.glb", "Rm_Chair", location=(0, 1.85, 0), rotation_deg=(0, 0, 0), target_height=0.95)
+        lib.spawn(scene, "furniture-kit/laptop.glb", "Rm_Laptop", location=(-0.15, 2.62, 0.82), rotation_deg=(0, 0, 180), target_height=0.30)
+        lib.spawn(scene, "food-kit/cup-coffee.glb", "Rm_Mug", location=(0.45, 2.55, 0.82), target_height=0.14)
+        lib.spawn(scene, "furniture-kit/books.glb", "Rm_DeskBooks", location=(-0.62, 2.62, 0.82), target_height=0.20)
+        lib.spawn(scene, "furniture-kit/bedDouble.glb", "Rm_Bed", location=(-2.6, 2.1, 0), rotation_deg=(0, 0, 90), target_height=0.85)
+        lib.spawn(scene, "furniture-kit/sideTableDrawers.glb", "Rm_NightSt", location=(-2.6, 3.6, 0), rotation_deg=(0, 0, 90), target_height=0.65)
+        lib.spawn(scene, "furniture-kit/lampRoundTable.glb", "Rm_Lamp", location=(-2.6, 3.6, 0.65), target_height=0.42)
         lib.spawn(scene, "furniture-kit/bookcaseOpen.glb", "Rm_Book", location=(2.6, 3.5, 0), rotation_deg=(0, 0, 180), target_height=2.1)
+        lib.spawn(scene, "nature-kit/plant_bushDetailed.glb", "Rm_Plant", location=(2.8, 1.1, 0.42), target_height=1.1)
+        add_cylinder(scene, "Rm_Pot", 0.22, 0.44, (2.8, 1.1, 0.22), mat=make_pbr_mat("Mat_RmPot", "#92400E"))
         kl = bpy.data.lights.new("RmKey", type="AREA")
-        kl.energy = 280.0
-        kl.size = 1.8
-        kl.color = (1.0, 0.88, 0.72)
+        kl.energy = 380.0
+        kl.size = 2.4
+        kl.color = (1.0, 0.90, 0.76)
         ko = bpy.data.objects.new("RmKey", kl)
-        ko.location = (1.5, 0.8, 2.8)
-        ko.rotation_euler = (math.radians(35), 0, math.radians(20))
+        ko.location = (1.2, -0.5, 3.2)
+        ko.rotation_euler = (math.radians(35), 0, math.radians(15))
         scene.collection.objects.link(ko)
 
     elif env_type in (
@@ -652,10 +763,23 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         from world_sets_extra import build_extra_environment
         world_anims.extend(build_extra_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
 
-    else:  # studio_cinema (bumpers, 3D showcases, explanations)
-        mat_floor = make_pbr_mat("Mat_StFloor", "#0B1120" if "dark" in time_of_day else "#E2E8F0", metallic=0.12, roughness=0.22)
+    else:  # studio_cinema (broadcast stage with truss rig, glowing LED columns & reflective podium!)
+        mat_floor = make_pbr_mat("Mat_StFloor", "#0B1120" if "dark" in time_of_day else "#CBD5E1", metallic=0.18, roughness=0.22)
         bpy.ops.mesh.primitive_plane_add(size=80.0, location=(0, 0, 0))
         bpy.context.active_object.data.materials.append(mat_floor)
+        mat_truss = make_pbr_mat("Mat_StTruss", "#1E293B", metallic=0.75, roughness=0.3)
+        mat_led_c = make_pbr_mat("Mat_StLEDC", "#38BDF8", emission="#38BDF8", emission_strength=4.5)
+        mat_led_g = make_pbr_mat("Mat_StLEDG", "#F59E0B", emission="#F59E0B", emission_strength=4.0)
+        # Sleek stage podium + curved back wall + overhead lighting truss + vertical LED accent pillars!
+        add_cylinder(scene, "St_Podium", 2.2, 0.24, (0, 0, 0.12), mat=make_pbr_mat("Mat_StPod", "#1E293B", metallic=0.4, roughness=0.2), verts=36)
+        bpy.ops.mesh.primitive_torus_add(major_radius=2.22, minor_radius=0.04, location=(0, 0, 0.25))
+        bpy.context.active_object.data.materials.append(mat_led_g)
+        add_box(scene, "St_BackWall", (14.0, 0.2, 6.2), (0, 5.5, 3.1), (0, 0, 0), make_pbr_mat("Mat_StBW", "#0F172A", roughness=0.5))
+        add_box(scene, "St_TrussTop", (9.2, 0.28, 0.28), (0, 3.6, 4.4), (0, 0, 0), mat_truss)
+        for sx, lmat in ((-3.4, mat_led_c), (-1.8, mat_led_g), (1.8, mat_led_g), (3.4, mat_led_c)):
+            add_box(scene, f"St_Pillar_{sx}", (0.14, 0.14, 4.2), (sx, 4.8, 2.1), (0, 0, 0), lmat)
+        for lx in (-2.4, 0.0, 2.4):
+            add_cylinder(scene, f"St_SpotCan_{lx}", 0.16, 0.35, (lx, 3.5, 4.1), (45, 0, 0), mat_truss)
         for lname, en, col, loc, rot, sz in (
             ("StKey", 920.0, (1.0, 0.94, 0.86), (4.5, -5.0, 5.5), (52, 0, 38), 3.0),
             ("StFill", 350.0, (0.65, 0.82, 1.0), (-5.5, -3.5, 3.8), (62, 0, -52), 4.0),

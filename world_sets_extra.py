@@ -91,6 +91,17 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
                     add_box(scene, f"VGold_{gx}_{row}_{k}", (0.44, 0.95, 0.24), (ox, gy, 0.12 + row * 0.24), (0, 0, 0), mat_gold, bevel=0.03)
         for i in range(48):
             add_box(scene, f"VCash_{i}", (0.48, 0.24, 0.16), (rng.uniform(-3.8, 3.8), rng.uniform(0.2, 4.8), rng.uniform(0.08, 0.65)), (0, 0, rng.uniform(0, 180)), mat_dol)
+        # RICH BANK VAULT SET DRESSING (walls of safety deposit boxes, security laser beams, CCTV camera, steel money cart!)
+        for side, wx in (("L", -5.15), ("R", 5.15)):
+            for row in range(4):
+                for col in range(5):
+                    add_box(scene, f"VBox_{side}_{row}_{col}", (0.16, 0.72, 0.48), (wx, -0.5 + col * 1.15, 0.65 + row * 0.62), (0, 0, 0), mat_chrome, bevel=0.015)
+        mat_laser = make_pbr_mat("Mat_VLaser", "#EF4444", emission="#EF4444", emission_strength=9.0)
+        add_cylinder(scene, "V_Laser1", 0.016, 10.6, (0, 1.2, 1.4), (0, 90, 14), mat_laser)
+        add_cylinder(scene, "V_Laser2", 0.016, 10.6, (0, 1.8, 2.2), (0, 90, -14), mat_laser)
+        add_box(scene, "V_Cart", (1.2, 0.72, 0.12), (-2.6, 0.4, 0.55), (0, 0, 22), mat_chrome)
+        add_box(scene, "V_CCTV", (0.22, 0.42, 0.18), (4.8, 5.6, 4.6), (25, 0, 35), mat_steel)
+        add_sphere(scene, "V_CCTVRed", 0.035, (4.7, 5.38, 4.55), mat=mat_laser, segs=8)
         _add_area_light(scene, "VKey", (0, -2.5, 4.6), (38, 0, 0), 650.0, (1.0, 0.92, 0.72), 3.0)
         _add_area_light(scene, "VCyan", (-4.0, 1.5, 3.2), (55, 0, -55), 320.0, (0.20, 0.78, 1.0), 2.5)
 
@@ -169,23 +180,57 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
                         lib.spawn(scene, rng.choice(foods), f"Food_{side}_{y}_{lvl}_{fy}", location=(sx * 0.78, y + fy, lvl), target_height=0.36)
         add_box(scene, "SM_Sign", (3.8, 0.12, 0.9), (0, 8.0, 3.6), (0, 0, 0), make_pbr_mat("Mat_SMSign", "#DC2626"))
         add_text_3d(scene, "SM_Txt", opts.get("sign_text", "MEGA SALE 50%"), (0, 7.92, 3.6), (90, 0, 0), size=0.38, extrude=0.02, mat=make_pbr_mat("Mat_SMW", "#FFFFFF", emission="#FFFFFF", emission_strength=1.5))
+        # Enclosed supermarket walls, ceiling fluorescent strips, refrigerated cooler, checkout counter & shopping cart!
+        mat_smw = make_pbr_mat("Mat_SMWall", "#E2E8F0", roughness=0.6)
+        add_box(scene, "SM_BackW", (22, 0.25, 5.2), (0, 17.0, 2.6), (0, 0, 0), mat_smw)
+        add_box(scene, "SM_LeftW", (0.25, 26, 5.2), (-6.8, 6.0, 2.6), (0, 0, 0), mat_smw)
+        add_box(scene, "SM_RightW", (0.25, 26, 5.2), (6.8, 6.0, 2.6), (0, 0, 0), mat_smw)
+        add_box(scene, "SM_Ceil", (16, 26, 0.18), (0, 6.0, 4.8), (0, 0, 0), mat_smw)
+        mat_fl = make_pbr_mat("Mat_SMFl", "#FFFFFF", emission="#F8FAFC", emission_strength=7.5)
+        for fy in (0.0, 5.0, 10.0):
+            add_box(scene, f"SM_TubeL_{fy}", (0.22, 3.2, 0.08), (-1.4, fy, 4.68), (0, 0, 0), mat_fl)
+            add_box(scene, f"SM_TubeR_{fy}", (0.22, 3.2, 0.08), (1.4, fy, 4.68), (0, 0, 0), mat_fl)
+        # Refrigerated drink cooler on back wall + shopping cart in aisle
+        add_box(scene, "SM_Cooler", (5.2, 0.85, 2.6), (0, 14.5, 1.3), (0, 0, 0), make_pbr_mat("Mat_SMCool", "#38BDF8", emission="#0284C7", emission_strength=1.4))
+        mat_cart = make_pbr_mat("Mat_Cart", "#94A3B8", metallic=0.85, roughness=0.2)
+        add_box(scene, "SM_CartBas", (0.62, 0.88, 0.45), (-1.05, 1.8, 0.65), (0, 0, 14), mat_cart, bevel=0.03)
+        add_box(scene, "SM_CartHdl", (0.64, 0.05, 0.05), (-1.05, 1.32, 0.98), (0, 0, 14), make_pbr_mat("Mat_CHdl", "#DC2626"))
         _add_area_light(scene, "SMKey", (0, 2, 4.4), (0, 0, 0), 580.0, (1.0, 0.98, 0.95), 4.5)
 
     elif env_type == "cafe_restaurant":
         mat_wood = make_wood_mat(dark=False)
+        mat_wood_d = make_wood_mat(dark=True)
         mat_wall = make_pbr_mat("Mat_CfWall", "#FEF3C7", roughness=0.72)
         add_box(scene, "Cf_Floor", (12, 12, 0.1), (0, 2, -0.05), (0, 0, 0), mat_wood)
         add_box(scene, "Cf_Back", (12, 0.2, 4.5), (0, 5.2, 2.25), (0, 0, 0), mat_wall)
-        add_box(scene, "Cf_Counter", (6.5, 1.1, 1.05), (0, 3.4, 0.525), (0, 0, 0), make_wood_mat(dark=True), bevel=0.03)
+        add_box(scene, "Cf_LeftW", (0.2, 12, 4.5), (-4.6, 2.0, 2.25), (0, 0, 0), mat_wall)
+        add_box(scene, "Cf_RightW", (0.2, 12, 4.5), (4.6, 2.0, 2.25), (0, 0, 0), mat_wall)
+        add_box(scene, "Cf_Wainscot", (12, 0.24, 1.25), (0, 5.12, 0.625), (0, 0, 0), mat_wood_d)
+        add_box(scene, "Cf_Counter", (6.5, 1.1, 1.05), (0, 3.4, 0.525), (0, 0, 0), mat_wood_d, bevel=0.03)
+        # RICH CAFE SET DRESSING (menu chalkboard, chrome espresso machine, pastry display, chairs, plants, lamp cords!)
+        add_box(scene, "Cf_MenuBoard", (3.2, 0.08, 1.35), (0.0, 5.02, 2.85), (0, 0, 0), make_pbr_mat("Mat_MenuB", "#0F172A", roughness=0.85))
+        add_text_3d(scene, "Cf_MenuTxt", "CAFE & BAKERY\nESPRESSO $4", (0.0, 4.95, 2.85), (90, 0, 0), size=0.25, extrude=0.01, mat=make_pbr_mat("Mat_Chalk", "#FEF08A", emission="#FEF08A", emission_strength=0.9))
+        add_box(scene, "Cf_Espresso", (0.78, 0.48, 0.56), (-1.4, 3.45, 1.33), (0, 0, 0), make_pbr_mat("Mat_Espr", "#CBD5E1", metallic=0.9, roughness=0.18), bevel=0.03)
+        add_box(scene, "Cf_PastryCase", (1.45, 0.62, 0.58), (1.35, 3.35, 1.34), (0, 0, 0), make_pbr_mat("Mat_PGlass", "#E0F2FE", roughness=0.1, alpha=0.38))
+        lib.spawn(scene, "food-kit/pizza.glb", "Cf_Past1", location=(1.1, 3.35, 1.12), target_height=0.16)
+        lib.spawn(scene, "food-kit/apple.glb", "Cf_Past2", location=(1.6, 3.35, 1.12), target_height=0.16)
         lib.spawn(scene, "furniture-kit/tableRound.glb", "Cf_Tab1", location=(-1.6, 0.5, 0), target_height=0.80)
         lib.spawn(scene, "furniture-kit/tableRound.glb", "Cf_Tab2", location=(1.8, 0.5, 0), target_height=0.80)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Cf_Ch1", location=(-2.35, 0.5, 0), rotation_deg=(0, 0, 90), target_height=0.85)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Cf_Ch2", location=(-0.85, 0.5, 0), rotation_deg=(0, 0, -90), target_height=0.85)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Cf_Ch3", location=(1.05, 0.5, 0), rotation_deg=(0, 0, 90), target_height=0.85)
+        lib.spawn(scene, "furniture-kit/chairModernCushion.glb", "Cf_Ch4", location=(2.55, 0.5, 0), rotation_deg=(0, 0, -90), target_height=0.85)
         lib.spawn(scene, "food-kit/cup-coffee.glb", "Cf_Cup1", location=(-1.6, 0.5, 0.80), target_height=0.22)
         lib.spawn(scene, "food-kit/burger.glb", "Cf_Burg", location=(1.8, 0.5, 0.80), target_height=0.20)
-        # Warm glowing pendant bulbs
+        lib.spawn(scene, "nature-kit/plant_bushDetailed.glb", "Cf_PlantL", location=(-3.6, 4.2, 0.42), target_height=1.2)
+        add_cylinder(scene, "Cf_PotL", 0.24, 0.44, (-3.6, 4.2, 0.22), mat=make_pbr_mat("Mat_CfPot", "#92400E"))
+        # Warm glowing pendant bulbs WITH ceiling cords & metal shades!
         mat_pb = make_pbr_mat("Mat_CfBulb", "#FEF08A", emission="#FDE047", emission_strength=18.0)
+        mat_cord = make_pbr_mat("Mat_CfCord", "#0F172A", roughness=0.5)
         for px in (-2.0, 0.0, 2.0):
+            add_cylinder(scene, f"CfCord_{px}", 0.015, 1.4, (px, 2.2, 3.85), mat=mat_cord)
             add_sphere(scene, f"CfBulb_{px}", 0.14, (px, 2.2, 3.1), mat=mat_pb, segs=12)
-        _add_area_light(scene, "CfKey", (0, 1.2, 3.5), (18, 0, 0), 420.0, (1.0, 0.88, 0.68), 3.4)
+        _add_area_light(scene, "CfKey", (0, 1.2, 3.5), (18, 0, 0), 460.0, (1.0, 0.88, 0.68), 3.4)
 
     elif env_type == "beach_tropical":
         mat_sand = make_pbr_mat("Mat_Sand", "#FDE68A", roughness=0.85)
@@ -219,25 +264,48 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         world_anims.append(("bob", boat, 0.2))
 
     elif env_type == "space_station":
-        # Deep Space Starfield + Glowing Blue Earth + Kenney Space-Kit Crafts & Satellites!
-        mat_earth = make_pbr_mat("Mat_Earth", "#0284C7", roughness=0.35, emission="#0369A1", emission_strength=0.45)
+        # Rich Orbital Space Station Observation Deck (solar wings, control consoles, railings, airlock, clouds on Earth!)
+        mat_earth = make_pbr_mat("Mat_Earth", "#0284C7", roughness=0.35, emission="#0369A1", emission_strength=0.55)
         mat_atmo = make_pbr_mat("Mat_Atmo", "#38BDF8", emission="#38BDF8", emission_strength=2.2, alpha=0.22)
+        mat_cloud = make_pbr_mat("Mat_ECloud", "#F8FAFC", roughness=0.8, emission="#E0F2FE", emission_strength=0.4)
         mat_star = make_pbr_mat("Mat_Star", "#FFFFFF", emission="#FFFFFF", emission_strength=16.0)
+        mat_deck = make_pbr_mat("Mat_SpDeck", "#334155", metallic=0.78, roughness=0.28)
+        mat_rail = make_pbr_mat("Mat_SpRail", "#94A3B8", metallic=0.85, roughness=0.2)
+        mat_cyan = make_pbr_mat("Mat_SpCyan", "#38BDF8", emission="#38BDF8", emission_strength=5.0)
+        mat_solar = make_pbr_mat("Mat_SpSolar", "#1D4ED8", metallic=0.85, roughness=0.18, emission="#1E40AF", emission_strength=0.6)
         earth = add_sphere(scene, "Planet_Earth", 7.5, (0, 24.0, -2.5), mat=mat_earth, segs=36)
         add_sphere(scene, "Planet_Atmo", 7.85, (0, 24.0, -2.5), mat=mat_atmo, segs=28)
+        # Stylized swirling clouds orbiting Earth!
+        for c_i, (cx, cz, cr) in enumerate(((-2.2, -0.5, 2.4), (2.6, 1.2, 2.0), (-0.5, 2.4, 1.8), (1.8, -2.0, 2.2))):
+            add_sphere(scene, f"ECloud_{c_i}", cr, (cx, 17.5, cz), scale=(1.5, 0.35, 0.55), mat=mat_cloud, segs=14)
         world_anims.append(("spin", earth, 6.0))
-        for k in range(70):
+        for k in range(90):
             add_sphere(scene, f"Star_{k}", rng.uniform(0.05, 0.14), (rng.uniform(-35, 35), rng.uniform(28, 65), rng.uniform(-12, 24)), mat=mat_star, segs=6)
-        # Metallic station deck in foreground + floating space-kit spacecraft!
-        add_box(scene, "Sp_Deck", (10, 8, 0.2), (0, 0, -0.1), (0, 0, 0), make_pbr_mat("Mat_SpDeck", "#334155", metallic=0.8, roughness=0.3))
-        ship = lib.spawn(scene, "space-kit/craft_speederA.glb", "Sp_Ship", location=(2.4, 5.5, 2.4), rotation_deg=(8, -12, -35), target_height=1.8)
+        # Station observation deck + safety railings + glowing cyan strip + twin telemetry consoles!
+        add_box(scene, "Sp_Deck", (10, 8, 0.25), (0, 0, -0.12), (0, 0, 0), mat_deck)
+        add_box(scene, "Sp_DeckGlow", (9.6, 0.12, 0.08), (0, 3.85, 0.04), (0, 0, 0), mat_cyan)
+        for rx in (-3.6, -1.8, 0.0, 1.8, 3.6):
+            add_cylinder(scene, f"Sp_Post_{rx}", 0.035, 1.05, (rx, 3.8, 0.52), mat=mat_rail)
+        add_box(scene, "Sp_RailTop", (7.4, 0.06, 0.06), (0, 3.8, 1.02), (0, 0, 0), mat_rail)
+        for side, sx in (("L", -2.3), ("R", 2.3)):
+            add_box(scene, f"Sp_Cons_{side}", (1.3, 0.65, 1.05), (sx, 2.1, 0.52), (0, 0, -24 if side == "L" else 24), mat_deck, bevel=0.03)
+            add_box(scene, f"Sp_Scr_{side}", (1.05, 0.06, 0.55), (sx, 2.15, 1.25), (-18, 0, -24 if side == "L" else 24), mat_cyan)
+            # Massive blue solar panel array wings framing the sides!
+            add_box(scene, f"Sp_SolWing_{side}", (4.2, 0.08, 1.65), (sx * 2.6, 5.2, 2.8), (15, 0, 0), mat_solar)
+            add_box(scene, f"Sp_SolStrut_{side}", (4.4, 0.12, 0.12), (sx * 2.6, 5.2, 2.8), (0, 0, 0), mat_rail)
+        # Overhead station truss arch + floating space-kit spacecraft & satellite!
+        add_box(scene, "Sp_ArchTop", (8.6, 0.25, 0.25), (0, 3.5, 4.1), (0, 0, 0), mat_rail)
+        ship = lib.spawn(scene, "space-kit/craft_speederA.glb", "Sp_Ship", location=(2.2, 6.2, 2.5), rotation_deg=(8, -12, -35), target_height=1.8)
+        sat = lib.spawn(scene, "space-kit/satelliteDish_large.glb", "Sp_Sat", location=(-2.6, 6.5, 2.9), rotation_deg=(12, 18, 25), target_height=1.5)
         if ship:
-            world_anims.append(("bob", ship, 2.4))
+            world_anims.append(("bob", ship, 2.5))
+        if sat:
+            world_anims.append(("bob", sat, 2.9))
         _add_area_light(scene, "SpSun", (8, -6, 6), (55, 0, 50), 1200.0, (1.0, 0.98, 0.94), 3.0)
-        _add_area_light(scene, "SpRim", (-6, 10, 4), (-45, 0, -40), 700.0, (0.20, 0.72, 1.0), 4.0)
+        _add_area_light(scene, "SpRim", (-6, 10, 4), (-45, 0, -40), 750.0, (0.20, 0.72, 1.0), 4.0)
 
     elif env_type == "factory_industrial":
-        # Capital Mindset / Tech Industrial Complex using city-kit-industrial!
+        # Rich Industrial Complex (conveyor belt, crates, oil barrels, bollards, overhead pipes, warning beacons, silos!)
         add_box(scene, "Ind_Ground", (120, 120, 0.1), (0, 15, -0.05), (0, 0, 0), make_asphalt_mat(wet=True))
         ind_models = [
             "city-kit-industrial/building-a.glb",
@@ -249,14 +317,52 @@ def build_extra_environment(scene, lib, env_type, time_of_day="day", weather="cl
         ]
         for i, (ix, iy) in enumerate(((-9, 10), (9, 10), (-11, 24), (11, 24), (-7, 36), (7, 36), (0, 42))):
             lib.spawn(scene, ind_models[i % len(ind_models)], f"Ind_{i}", location=(ix, iy, 0), rotation_deg=(0, 0, (i % 4) * 90), target_height=rng.uniform(7.5, 14.0))
+        # Foreground factory props: overhead pipe gantry, wooden cargo crates, oil barrels, yellow safety bollards & beacons!
+        mat_steel = make_pbr_mat("Mat_IndSt", "#475569", metallic=0.75, roughness=0.35)
+        mat_yel = make_pbr_mat("Mat_IndYel", "#FACC15", roughness=0.35)
+        mat_crate = make_wood_mat(dark=False)
+        mat_bar = make_pbr_mat("Mat_IndBar", "#1D4ED8", metallic=0.5, roughness=0.35)
+        mat_warn = make_pbr_mat("Mat_IndWarn", "#F97316", emission="#F97316", emission_strength=9.0)
+        add_cylinder(scene, "Ind_PipeBr", 0.28, 16.0, (0, 8.5, 4.8), (0, 90, 0), mat_steel)
+        add_cylinder(scene, "Ind_PipeP1", 0.22, 5.0, (-6.2, 8.5, 2.5), mat=mat_steel)
+        add_cylinder(scene, "Ind_PipeP2", 0.22, 5.0, (6.2, 8.5, 2.5), mat=mat_steel)
+        add_sphere(scene, "Ind_BeaconL", 0.16, (-6.2, 8.5, 5.1), mat=mat_warn, segs=10)
+        add_sphere(scene, "Ind_BeaconR", 0.16, (6.2, 8.5, 5.1), mat=mat_warn, segs=10)
+        for cx, cy, cz in ((-2.6, 3.2, 0.55), (-2.6, 3.2, 1.62), (-1.5, 3.6, 0.55), (2.8, 3.5, 0.55)):
+            add_box(scene, f"Ind_Crate_{cx}_{cz}", (1.05, 1.05, 1.05), (cx, cy, cz), (0, 0, rng.uniform(-14, 14)), mat_crate, bevel=0.03)
+        for bx, by in ((2.1, 2.1), (2.75, 2.4), (2.3, 1.4)):
+            add_cylinder(scene, f"Ind_Barrel_{bx}_{by}", 0.28, 0.92, (bx, by, 0.46), mat=mat_bar)
+        for sx in (-3.6, -1.8, 1.8, 3.6):
+            add_cylinder(scene, f"Ind_Bol_{sx}", 0.08, 0.95, (sx, 0.4, 0.475), mat=mat_yel)
         _add_area_light(scene, "IndKey", (5, -6, 9), (48, 0, 35), 1400.0, (1.0, 0.78, 0.48), 4.0)
         _add_area_light(scene, "IndBlue", (-6, 12, 8), (48, 0, -45), 900.0, (0.25, 0.65, 1.0), 4.0)
 
     elif env_type == "airport_runway":
-        add_box(scene, "Air_Tarmac", (40, 200, 0.1), (0, 40, -0.05), (0, 0, 0), make_asphalt_mat(bright_day=True))
+        add_box(scene, "Air_Tarmac", (48, 200, 0.1), (0, 40, -0.05), (0, 0, 0), make_asphalt_mat(bright_day=True))
         mat_w = make_pbr_mat("Mat_AirW", "#F8FAFC", roughness=0.4)
+        mat_yel = make_pbr_mat("Mat_AirY", "#FACC15", roughness=0.4)
+        mat_amber = make_pbr_mat("Mat_AirAmb", "#F59E0B", emission="#F59E0B", emission_strength=8.0)
         for y in range(-10, 110, 10):
             add_box(scene, f"AirDash_{y}", (0.6, 5.0, 0.02), (0, y, 0.01), (0, 0, 0), mat_w)
+            add_sphere(scene, f"AirLitL_{y}", 0.14, (-8.5, y, 0.16), mat=mat_amber, segs=8)
+            add_sphere(scene, f"AirLitR_{y}", 0.14, (8.5, y, 0.16), mat=mat_amber, segs=8)
+        # Glass-front Airport Terminal + Air Traffic Control Tower + Baggage Carts + Windsock!
+        mat_term = make_pbr_mat("Mat_TermW", "#E2E8F0", roughness=0.45)
+        mat_tglass = make_pbr_mat("Mat_TermG", "#38BDF8", metallic=0.2, roughness=0.1, emission="#0284C7", emission_strength=0.35)
+        add_box(scene, "Air_Term", (12.0, 28.0, 7.2), (-16.5, 22.0, 3.6), (0, 0, 0), mat_term)
+        add_box(scene, "Air_TermGlass", (0.25, 24.0, 4.6), (-10.4, 22.0, 3.8), (0, 0, 0), mat_tglass)
+        add_text_3d(scene, "Air_TermTxt", "TERMINAL 1", (-10.2, 22.0, 6.6), (90, 0, 90), size=1.1, extrude=0.05, mat=make_pbr_mat("Mat_ATxt", "#1E3A8A"))
+        # Air Traffic Control Tower on right side
+        add_cylinder(scene, "Air_TowerStem", 1.8, 16.0, (14.5, 30.0, 8.0), mat=mat_term, verts=16)
+        add_cylinder(scene, "Air_TowerCab", 3.4, 3.2, (14.5, 30.0, 17.0), mat=mat_tglass, verts=16)
+        add_cylinder(scene, "Air_TowerRoof", 3.8, 0.8, (14.5, 30.0, 19.0), mat=mat_term, verts=16)
+        add_sphere(scene, "Air_Beacon", 0.35, (14.5, 30.0, 20.2), mat=make_pbr_mat("Mat_ABcn", "#EF4444", emission="#EF4444", emission_strength=12.0), segs=10)
+        # Yellow baggage cart + windsock in foreground!
+        add_box(scene, "Air_Cart", (1.6, 2.8, 0.85), (-4.2, 6.5, 0.55), (0, 0, 18), mat_yel, bevel=0.04)
+        add_box(scene, "Air_Lug1", (0.65, 0.45, 0.52), (-4.1, 6.4, 1.24), (0, 0, 25), make_pbr_mat("Mat_Lug1", "#DC2626"))
+        add_box(scene, "Air_Lug2", (0.62, 0.42, 0.48), (-4.4, 7.1, 1.22), (0, 0, -10), make_pbr_mat("Mat_Lug2", "#1D4ED8"))
+        add_cylinder(scene, "Air_WSPole", 0.06, 4.2, (6.2, 8.0, 2.1), mat=mat_w)
+        add_cylinder(scene, "Air_WSock", 0.26, 1.35, (6.8, 8.0, 3.9), (0, 78, 0), make_pbr_mat("Mat_WS", "#F97316"))
         # Stylized Airliner on tarmac!
         plane = bpy.data.objects.new("Airliner", None)
         plane.location = Vector((2.5, 22.0, 2.2))
