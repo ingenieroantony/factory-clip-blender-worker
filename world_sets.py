@@ -793,6 +793,13 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         world_anims.extend(build_v5_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
 
     elif env_type in (
+        "real_estate_neighborhood", "data_center_ai", "luxury_mansion",
+        "city_street_crowd", "news_studio_tv", "logistics_warehouse",
+    ):
+        from world_sets_v8 import build_v8_environment
+        world_anims.extend(build_v8_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
+
+    elif env_type in (
         "wall_street_floor", "bank_vault", "boardroom_exec", "shipping_port",
         "lonely_highway_night", "mystery_hotel_room", "neon_alley", "stormy_ship_deck",
         "physics_lab", "space_station", "robot_factory", "bridge_construction",
@@ -846,8 +853,16 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
             lo.rotation_euler = tuple(math.radians(a) for a in rot)
             scene.collection.objects.link(lo)
 
-    # 3D Rain streaks if weather == "rain"
-    if weather == "rain":
+    # Motor v8.0: Enclose ALL indoor environments with real architectural ceilings + LED lights (ZERO sky indoors!)
+    from world_sets_v8 import INDOOR_ENV_NAMES, add_indoor_ceiling
+    if env_type in INDOOR_ENV_NAMES:
+        is_ind = env_type in ("bank_vault", "robot_factory", "factory_industrial", "logistics_warehouse", "data_center_ai", "news_studio_tv", "space_station")
+        is_dk = env_type in ("bar_nightclub", "police_station", "prison_cell", "data_center_ai", "news_studio_tv", "mystery_hotel_room", "space_station")
+        c_h = 6.2 if env_type in ("wall_street_floor", "shopping_mall", "logistics_warehouse", "robot_factory") else 5.0
+        add_indoor_ceiling(scene, width=28.0, depth=28.0, height=c_h, center_y=6.0, industrial=is_ind, dark=is_dk)
+
+    # 3D Rain streaks if weather == "rain" (only outdoors!)
+    if weather == "rain" and env_type not in INDOOR_ENV_NAMES:
         mat_rain = make_pbr_mat("Mat_Rain", "#CBD5E1", roughness=0.1, emission="#94A3B8", emission_strength=0.9, alpha=0.55)
         drops = []
         for r_i in range(95):

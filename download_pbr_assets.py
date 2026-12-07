@@ -28,6 +28,17 @@ TEXTURES = [
     "wood_floor",
     "metal_plate",
     "red_laterite_soil_stones",
+    # Motor v8.0 — 10 additional real-life architectural & material 2K PBR sets (20 total!)
+    "marble_01",
+    "corrugated_iron",
+    "painted_plaster_wall",
+    "dark_wood",
+    "concrete_tiles",
+    "ceramic_roof_01",
+    "leather_red_02",
+    "grass_path_2",
+    "concrete_floor_02",
+    "brick_pavement_02",
 ]
 
 

@@ -51,6 +51,23 @@ def configure_render(scene, width, height, fps, samples=14, engine_pref="AUTO"):
                     scene.eevee.use_shadows = True
                 if hasattr(scene.eevee, "use_raytracing"):
                     scene.eevee.use_raytracing = True
+                # Motor v8.0: Cinema Compositor Fog Glow / Bloom so neons, LEDs & screens glow like film!
+                try:
+                    scene.use_nodes = True
+                    cnt = scene.node_tree
+                    rl = next((n for n in cnt.nodes if n.type == "R_LAYERS"), None)
+                    co = next((n for n in cnt.nodes if n.type == "COMPOSITE"), None)
+                    if rl and co:
+                        gl = cnt.nodes.new("CompositorNodeGlare")
+                        gl.glare_type = "FOG_GLOW"
+                        gl.quality = "HIGH"
+                        gl.threshold = 1.35
+                        gl.mix = -0.35
+                        gl.size = 7
+                        cnt.links.new(rl.outputs["Image"], gl.inputs["Image"])
+                        cnt.links.new(gl.outputs["Image"], co.inputs["Image"])
+                except Exception:
+                    pass
                 return f"{eng_id}_GPU"
             except Exception:
                 continue
@@ -327,6 +344,13 @@ def render_storyboard(spec, out_dir):
                         expression="shock" if st.get("expression") in ("panic", "shocked", "agony") else ("angry" if st.get("expression") in ("angry", "stern") else "calm"),
                     )
                     puppets_2d.append((p_rig, bool(st.get("speaking", True))))
+                    if st.get("reaction"):
+                        try:
+                            from v8_visual_props import make_micro_reaction_plane
+                            s_p = st.get("pos", [0, 0, 0])
+                            make_micro_reaction_plane(scene, f"R_{s_idx}_{i}", str(st["reaction"]), loc=(float(s_p[0]) + 0.35, float(s_p[1]) - 0.08, float(s_p[2]) + 2.15))
+                        except Exception:
+                            pass
                     continue
                 except Exception:
                     pass
@@ -340,6 +364,25 @@ def render_storyboard(spec, out_dir):
                 b_bg = str(shot.get("badge_bg") or "#FACC15")
                 b_fg = str(shot.get("badge_fg") or "#0F172A")
                 make_comic_badge_plane(scene, f"Badge_{s_idx}", b_txt, (0.0, 2.2, 3.25), width=1.85, bg_hex=b_bg, text_hex=b_fg)
+            except Exception:
+                pass
+        if shot.get("icon_prop"):
+            try:
+                from v8_visual_props import make_icon_prop_plane
+                make_icon_prop_plane(scene, f"I_{s_idx}", str(shot["icon_prop"]), loc=(1.25, 1.35, 2.05), scale=0.95)
+            except Exception:
+                pass
+        if isinstance(shot.get("evidence_card"), dict):
+            try:
+                from v8_visual_props import make_evidence_card_plane
+                ec = shot["evidence_card"]
+                make_evidence_card_plane(
+                    scene, f"E_{s_idx}",
+                    card_type=str(ec.get("type") or "newspaper"),
+                    headline=str(ec.get("headline") or "BREAKING NEWS"),
+                    stamp=str(ec.get("stamp") or "CLASSIFIED"),
+                    loc=(-0.95, 1.45, 2.15),
+                )
             except Exception:
                 pass
 

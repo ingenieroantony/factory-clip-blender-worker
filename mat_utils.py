@@ -47,6 +47,22 @@ def make_pbr_mat(
         bsdf.inputs["Emission Strength"].default_value = emission_strength
     if alpha < 0.999:
         bsdf.inputs["Alpha"].default_value = alpha
+    # Motor v8.0: subtle procedural micro-surface bump + roughness breakup so ZERO objects look like flat plastic!
+    if emission_strength <= 0.0 and alpha >= 0.999:
+        try:
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            ns = nt.nodes.new("ShaderNodeTexNoise")
+            ns.inputs["Scale"].default_value = 34.0
+            ns.inputs["Detail"].default_value = 6.0
+            ns.inputs["Roughness"].default_value = 0.62
+            nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+            bmp = nt.nodes.new("ShaderNodeBump")
+            bmp.inputs["Strength"].default_value = 0.055 if metallic < 0.5 else 0.03
+            bmp.inputs["Distance"].default_value = 0.012
+            nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"])
+            nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+        except Exception:
+            pass
     return mat
 
 
