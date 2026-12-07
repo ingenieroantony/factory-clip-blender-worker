@@ -64,7 +64,7 @@ def build_v72_environment(scene, lib, env_type, time_of_day="day", weather="clea
         add_box(scene, "WS_WallB", (24, 0.3, 8.5), (0, 10.5, 4.25), (0, 0, 0), mat_wall)
         # Giant glowing stock ticker board + illuminated chart bars
         add_box(scene, "WS_Board", (12.5, 0.2, 3.4), (0, 10.2, 4.2), (0, 0, 0), mat_dark)
-        add_text_3d(scene, "WS_Ticker", "S&P +4.2%  BTC $98K  NVDA +8.1%", (0, 10.0, 5.1), 0.42, mat_green, rot_deg=(90, 0, 0))
+        add_text_3d(scene, "WS_Ticker", "S&P +4.2%  BTC $98K  NVDA +8.1%", location=(0, 10.0, 5.1), rotation_deg=(90, 0, 0), size=0.42, mat=mat_green)
         for k in range(10):
             bh = 0.45 + ((k * 37) % 10) * 0.18
             col = mat_green if k % 3 != 1 else mat_red
@@ -180,7 +180,7 @@ def build_v72_environment(scene, lib, env_type, time_of_day="day", weather="clea
             add_sphere(scene, f"LH_Bulb_{ly}", 0.18, (-2.6, ly, 5.6), mat=mat_glow, segs=12)
             _add_area_light(scene, f"LH_Lt_{ly}", (-2.6, ly, 5.3), (0, 0, 0), (1.0, 0.85, 0.55), 320.0, 1.4)
         add_box(scene, "LH_MotelSign", (2.6, 0.2, 1.0), (5.0, 11.5, 4.2), (0, 0, -18), make_pbr_mat("M_MotBg", "#1E293B"))
-        add_text_3d(scene, "LH_MotelTxt", "MOTEL", (4.9, 11.35, 4.0), 0.52, mat_neon, rot_deg=(90, 0, -18))
+        add_text_3d(scene, "LH_MotelTxt", "MOTEL", location=(4.9, 11.35, 4.0), rotation_deg=(90, 0, -18), size=0.52, mat=mat_neon)
         add_cylinder(scene, "LH_SignPost", 0.12, 4.2, (5.0, 11.5, 2.1), mat=mat_pole, verts=12)
         for tx, ty in ((-7.5, 9), (-9.2, 16), (8.2, 15), (9.5, 24), (-8.0, 26)):
             add_cylinder(scene, f"LH_Tr_{tx}_{ty}", 0.22, 2.2, (tx, ty, 1.1), mat=make_wood_mat(dark=True), verts=10)
@@ -272,7 +272,7 @@ def build_v72_environment(scene, lib, env_type, time_of_day="day", weather="clea
         add_box(scene, "PL_WallB", (18, 0.25, 6.2), (0, 8.0, 3.1), (0, 0, 0), mat_wall)
         # Glowing transparent glass equation board
         add_box(scene, "PL_Board", (5.8, 0.08, 2.4), (0, 7.6, 2.5), (0, 0, 0), make_pbr_mat("M_PLGl", "#0F172A", roughness=0.12, coat=0.9))
-        add_text_3d(scene, "PL_Eq", "E = mc²   F = G(m1m2)/r²", (0, 7.52, 2.65), 0.36, mat_cyan, rot_deg=(90, 0, 0))
+        add_text_3d(scene, "PL_Eq", "E = mc2   F = G(m1m2)/r2", location=(0, 7.52, 2.65), rotation_deg=(90, 0, 0), size=0.36, mat=mat_cyan)
         # Lab benches + glowing plasma Tesla coil apparatus!
         for bx in (-2.6, 2.6):
             add_box(scene, f"PL_Bench_{bx}", (2.4, 1.1, 0.92), (bx, 4.4, 0.46), (0, 0, 0), mat_bench, bevel=0.02)
