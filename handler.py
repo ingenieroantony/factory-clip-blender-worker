@@ -40,6 +40,18 @@ def handler(job):
         with open(spec_path, "w", encoding="utf-8") as f:
             json.dump(inp, f)
 
+        script_path = "/app/blender_director.py"
+        if inp.get("custom_bpy_script"):
+            script_path = os.path.join(work_dir, "custom_director.py")
+            src_code = inp["custom_bpy_script"]
+            if inp.get("custom_bpy_b64"):
+                src_code = base64.b64decode(src_code).decode("utf-8")
+            with open(script_path, "w", encoding="utf-8") as sf:
+                sf.write(src_code)
+            inp_copy = {k: v for k, v in inp.items() if k != "custom_bpy_script"}
+            with open(spec_path, "w", encoding="utf-8") as f:
+                json.dump(inp_copy, f)
+
         cmd = [
             "blender",
             "-b",
@@ -47,7 +59,7 @@ def handler(job):
             "--python-exit-code",
             "1",
             "-P",
-            "/app/blender_director.py",
+            script_path,
             "--",
             "--spec",
             spec_path,
