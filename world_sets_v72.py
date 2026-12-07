@@ -29,7 +29,17 @@ from mat_utils import (
     make_wood_mat,
 )
 from pbr_library import get_photo_pbr
-from world_sets_extra import _add_area_light
+
+
+def _add_area_light(scene, name, loc, rot_deg, color, energy, size):
+    ld = bpy.data.lights.new(name, type="AREA")
+    ld.color = color
+    ld.energy = float(energy)
+    ld.size = float(size)
+    lo = bpy.data.objects.new(name, ld)
+    lo.location = loc
+    lo.rotation_euler = tuple(math.radians(a) for a in rot_deg)
+    scene.collection.objects.link(lo)
 
 V72_ENV_NAMES = (
     "wall_street_floor",
