@@ -793,6 +793,14 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         world_anims.extend(build_v5_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
 
     elif env_type in (
+        "hospital_hallway", "doctor_office", "operating_room", "medical_lab",
+        "pharmacy_clinic", "bedroom_home", "apartment_interior", "bank_lobby",
+        "hotel_corridor", "airplane_cabin",
+    ):
+        from world_sets_v81 import build_v81_environment
+        world_anims.extend(build_v81_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
+
+    elif env_type in (
         "real_estate_neighborhood", "data_center_ai", "luxury_mansion",
         "city_street_crowd", "news_studio_tv", "logistics_warehouse",
     ):

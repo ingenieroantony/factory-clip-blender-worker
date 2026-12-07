@@ -355,6 +355,35 @@ def render_storyboard(spec, out_dir):
                 except Exception:
                     pass
             stickmen.append(StickmanV2(scene, st, idx=i))
+
+        # Motor v8.1: Auto-populate real-life ambient background extras matching the venue (soft bokeh behind hero focus!)
+        if use_p2d and not shot.get("disable_extras"):
+            venue_extras = {
+                "hospital_hallway": [("doctor", "#F8FAFC", "swept_hair", (-2.1, 4.6, 0), (-1.4, 4.6, 0), "walk_to_stop"), ("woman", "#0EA5E9", "long_hair", (2.0, 5.4, 0), (2.0, 5.4, 0), "calm_listen")],
+                "pharmacy_clinic": [("doctor", "#F8FAFC", "long_hair", (-1.5, 4.9, 0), (-1.5, 4.9, 0), "calm_listen"), ("casual", "#64748B", "swept_hair", (2.2, 3.6, 0), (1.8, 3.6, 0), "walk_to_stop")],
+                "operating_room": [("doctor", "#0D9488", "swept_hair", (-1.8, 4.4, 0), (-1.8, 4.4, 0), "inspect_crouch"), ("doctor", "#0D9488", "long_hair", (1.8, 4.5, 0), (1.8, 4.5, 0), "calm_listen")],
+                "medical_lab": [("doctor", "#F8FAFC", "long_hair", (-2.1, 4.0, 0), (-2.1, 4.0, 0), "inspect_crouch"), ("doctor", "#F8FAFC", "swept_hair", (2.1, 4.0, 0), (2.1, 4.0, 0), "calm_listen")],
+                "bank_lobby": [("suit", "#334155", "swept_hair", (-2.2, 5.0, 0), (-1.6, 5.0, 0), "walk_to_stop"), ("woman", "#475569", "long_hair", (2.1, 5.3, 0), (2.1, 5.3, 0), "calm_listen")],
+                "wall_street_floor": [("suit", "#1E293B", "swept_hair", (-2.2, 4.5, 0), (-2.2, 4.5, 0), "explain_point"), ("suit", "#334155", "long_hair", (2.3, 4.5, 0), (2.3, 4.5, 0), "calm_listen")],
+                "city_street_crowd": [("casual", "#475569", "swept_hair", (-2.6, 5.5, 0), (-1.6, 5.5, 0), "walk_to_stop"), ("woman", "#64748B", "long_hair", (2.6, 6.2, 0), (1.8, 6.2, 0), "walk_to_stop")],
+                "real_estate_neighborhood": [("casual", "#475569", "swept_hair", (-2.8, 6.0, 0), (-2.0, 6.0, 0), "walk_to_stop"), ("woman", "#64748B", "long_hair", (2.8, 6.8, 0), (2.8, 6.8, 0), "calm_listen")],
+                "logistics_warehouse": [("worker", "#F97316", "hard_hat", (-2.2, 5.2, 0), (-1.4, 5.2, 0), "walk_to_stop"), ("worker", "#F97316", "hard_hat", (2.2, 6.4, 0), (2.2, 6.4, 0), "inspect_crouch")],
+                "supermarket": [("casual", "#475569", "long_hair", (-2.0, 4.8, 0), (-1.4, 4.8, 0), "walk_to_stop"), ("casual", "#64748B", "swept_hair", (2.1, 5.4, 0), (2.1, 5.4, 0), "calm_listen")],
+                "shopping_mall": [("woman", "#64748B", "long_hair", (-2.2, 5.0, 0), (-1.5, 5.0, 0), "walk_to_stop"), ("casual", "#475569", "swept_hair", (2.3, 5.6, 0), (1.7, 5.6, 0), "walk_to_stop")],
+            }
+            if env_type in venue_extras:
+                try:
+                    from puppet_2d_rig import Puppet2DRig
+                    for e_i, (eo, ec, eh, ep0, ep1, eact) in enumerate(venue_extras[env_type]):
+                        ex_rig = Puppet2DRig(
+                            scene, name=f"Extra_{s_idx}_{e_i}", outfit=eo, shirt_color=ec, hat=eh,
+                            pos=ep0, end_pos=ep1, rot_z_deg=15.0 if ep0[0] < 0 else -15.0,
+                            scale=0.86, acting=eact, expression="calm",
+                        )
+                        puppets_2d.append((ex_rig, False))
+                except Exception:
+                    pass
+
         shot_amps = shot.get("audio_amps") or []
         prop_anims = build_props_v2(scene, lib, shot.get("props", []))
         if shot.get("badge_text"):
@@ -363,7 +392,7 @@ def render_storyboard(spec, out_dir):
                 b_txt = str(shot["badge_text"])[:22].strip()
                 b_bg = str(shot.get("badge_bg") or "#FACC15")
                 b_fg = str(shot.get("badge_fg") or "#0F172A")
-                make_comic_badge_plane(scene, f"Badge_{s_idx}", b_txt, (0.0, 2.2, 3.25), width=1.85, bg_hex=b_bg, text_hex=b_fg)
+                make_comic_badge_plane(scene, f"Badge_{s_idx}", b_txt, (0.0, 2.2, 3.55), width=1.85, bg_hex=b_bg, text_hex=b_fg)
             except Exception:
                 pass
         if shot.get("icon_prop"):

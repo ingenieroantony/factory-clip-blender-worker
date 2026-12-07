@@ -45,6 +45,7 @@ COPY world_sets_extra.py /app/world_sets_extra.py
 COPY world_sets_v5.py /app/world_sets_v5.py
 COPY world_sets_v72.py /app/world_sets_v72.py
 COPY world_sets_v8.py /app/world_sets_v8.py
+COPY world_sets_v81.py /app/world_sets_v81.py
 COPY v8_visual_props.py /app/v8_visual_props.py
 COPY camera_presets.py /app/camera_presets.py
 COPY blender_director.py /app/blender_director.py
