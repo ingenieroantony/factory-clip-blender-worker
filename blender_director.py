@@ -308,11 +308,13 @@ def render_storyboard(spec, out_dir):
                     hat_map = {
                         "police_hat": "pilot_cap", "hard_hat": "hard_hat", "swept_brown": "swept_hair",
                         "short_black": "swept_hair", "judge_wig": "bowler_hat", "cap": "engineer_cap",
+                        "long_hair": "long_hair", "ponytail": "long_hair", "beanie": "beanie", "hoodie": "beanie",
                     }
+                    valid_outfits = ("suit", "pilot", "engineer", "boss_vest", "doctor", "worker", "police", "thief", "woman", "casual")
                     p_rig = Puppet2DRig(
                         scene,
                         name=st.get("name", f"P2D_{i}"),
-                        outfit=st.get("outfit", "casual") if st.get("outfit") in ("suit", "pilot", "engineer", "boss_vest", "doctor", "casual") else "casual",
+                        outfit=st.get("outfit", "casual") if st.get("outfit") in valid_outfits else "casual",
                         shirt_color=st.get("shirt_color", "#2A7B7B"),
                         tie_color=st.get("tie_color", "#DC2626"),
                         hat=hat_map.get(st.get("hair", "swept_brown"), "swept_hair"),
@@ -331,6 +333,15 @@ def render_storyboard(spec, out_dir):
             stickmen.append(StickmanV2(scene, st, idx=i))
         shot_amps = shot.get("audio_amps") or []
         prop_anims = build_props_v2(scene, lib, shot.get("props", []))
+        if shot.get("badge_text"):
+            try:
+                from puppet_2d_rig import make_comic_badge_plane
+                b_txt = str(shot["badge_text"])[:22].strip()
+                b_bg = str(shot.get("badge_bg") or "#FACC15")
+                b_fg = str(shot.get("badge_fg") or "#0F172A")
+                make_comic_badge_plane(scene, f"Badge_{s_idx}", b_txt, (0.0, 2.2, 3.25), width=1.85, bg_hex=b_bg, text_hex=b_fg)
+            except Exception:
+                pass
 
         cam_cfg = resolve_camera_cfg(shot.get("camera", {}))
         cam = setup_camera(scene, cam_cfg)

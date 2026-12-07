@@ -793,6 +793,14 @@ def build_environment_v2(scene, lib, env_type="highway", time_of_day="day", weat
         world_anims.extend(build_v5_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
 
     elif env_type in (
+        "wall_street_floor", "bank_vault", "boardroom_exec", "shipping_port",
+        "lonely_highway_night", "mystery_hotel_room", "neon_alley", "stormy_ship_deck",
+        "physics_lab", "space_station", "robot_factory", "bridge_construction",
+    ):
+        from world_sets_v72 import build_v72_environment
+        world_anims.extend(build_v72_environment(scene, lib, env_type, time_of_day=time_of_day, weather=weather, env_opts=opts, seed=seed))
+
+    elif env_type in (
         "courtroom",
         "bank_vault",
         "hospital_er",

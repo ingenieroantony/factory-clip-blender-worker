@@ -148,6 +148,27 @@ def _draw_torso_png(path: str, outfit: str = "engineer", color_hex: str = "#2A7B
         d.polygon([(202, 78), (310, 78), (256, 240)], fill=(56, 189, 248, 255), outline=ink, width=10)
         d.line([(256, 240), (256, 436)], fill=ink, width=9)
         d.arc([168, 72, 344, 230], start=10, end=170, fill=ink, width=14)
+    elif outfit == "worker":
+        # High-vis reflective safety vest with neon lime stripes!
+        d.rounded_rectangle([142, 84, 370, 438], radius=48, fill=(249, 115, 22, 255), outline=ink, width=14)
+        d.rectangle([148, 290, 364, 330], fill=(217, 249, 157, 255), outline=ink, width=7)
+        d.rectangle([148, 355, 364, 392], fill=(217, 249, 157, 255), outline=ink, width=7)
+    elif outfit == "police":
+        # Navy uniform + gold shield badge + tie
+        d.rounded_rectangle([128, 72, 384, 444], radius=78, fill=(30, 41, 59, 255), outline=ink, width=18)
+        d.polygon([(242, 90), (270, 90), (274, 260), (256, 285), (238, 260)], fill=(15, 23, 42, 255), outline=ink, width=7)
+        d.polygon([(296, 155), (344, 155), (338, 205), (320, 222), (302, 205)], fill=gold, outline=ink, width=6)
+    elif outfit == "thief":
+        # Dark hoodie with drawstrings & front pouch
+        d.rounded_rectangle([128, 72, 384, 444], radius=78, fill=(24, 24, 27, 255), outline=ink, width=18)
+        d.line([(228, 95), (222, 215)], fill=white, width=9)
+        d.line([(284, 95), (290, 215)], fill=white, width=9)
+        d.rounded_rectangle([176, 300, 336, 410], radius=24, fill=(39, 39, 42, 255), outline=ink, width=9)
+    elif outfit == "woman":
+        # Stylish blazer/blouse with pearl necklace!
+        d.polygon([(195, 76), (317, 76), (256, 178)], fill=white, outline=ink, width=9)
+        for px in range(208, 308, 22):
+            d.ellipse([px - 9, 118, px + 9, 136], fill=white, outline=ink, width=5)
     else:
         # Clean casual shirt with collar & pocket
         d.arc([204, 52, 308, 128], start=10, end=170, fill=ink, width=12)
@@ -202,6 +223,15 @@ def _draw_head_png(path: str, head_hex: str = "#FAFAFA", hat: str = "engineer_ca
         yel = (250, 204, 21, 255)
         d.pieslice([134, 146, 506, 360], start=180, end=360, fill=yel, outline=ink, width=18)
         d.rounded_rectangle([118, 234, 522, 272], radius=18, fill=yel, outline=ink, width=16)
+    elif hat == "long_hair":
+        # Stylish long hair framing both sides of the face
+        d.pieslice([116, 154, 524, 420], start=175, end=365, fill=hair, outline=ink, width=18)
+        d.rounded_rectangle([112, 270, 176, 560], radius=28, fill=hair, outline=ink, width=16)
+        d.rounded_rectangle([464, 270, 528, 560], radius=28, fill=hair, outline=ink, width=16)
+    elif hat == "beanie":
+        bn = (39, 39, 42, 255)
+        d.pieslice([132, 134, 508, 360], start=180, end=360, fill=bn, outline=ink, width=18)
+        d.rounded_rectangle([128, 218, 512, 274], radius=20, fill=(63, 63, 70, 255), outline=ink, width=16)
 
     if mustache:
         mst = (156, 163, 175, 255)

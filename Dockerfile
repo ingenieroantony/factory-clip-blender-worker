@@ -43,6 +43,7 @@ COPY detailed_cars.py /app/detailed_cars.py
 COPY world_sets.py /app/world_sets.py
 COPY world_sets_extra.py /app/world_sets_extra.py
 COPY world_sets_v5.py /app/world_sets_v5.py
+COPY world_sets_v72.py /app/world_sets_v72.py
 COPY camera_presets.py /app/camera_presets.py
 COPY blender_director.py /app/blender_director.py
 COPY handler.py /app/handler.py
