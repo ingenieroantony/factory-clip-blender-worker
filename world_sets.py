@@ -121,6 +121,35 @@ class AssetLibrary:
 
 
 def setup_world_sky(scene, time_of_day="day", weather="clear"):
+    # Upgrade ALL 30 worlds to real 360-degree Photographic Poly Haven HDRIs (falls back safely if missing!)
+    try:
+        from pbr_library import apply_hdri_sky, HDRI_DIR
+        hdri_map = {
+            "day": ("kloofendal_48d_partly_cloudy_puresky", 1.15, -0.10, 3.4, (1.0, 0.96, 0.90), (42, 14, -35)),
+            "sunset": ("kiara_1_dawn", 1.25, 0.05, 3.2, (1.0, 0.72, 0.42), (72, 10, -45)),
+            "golden_hour": ("kiara_1_dawn", 1.25, 0.05, 3.2, (1.0, 0.72, 0.42), (72, 10, -45)),
+            "night": ("rogland_clear_night", 1.35, 0.25, 0.85, (0.58, 0.74, 1.0), (48, 10, -42)),
+            "rain_night": ("rogland_clear_night", 1.30, 0.25, 0.75, (0.55, 0.72, 1.0), (48, 10, -42)),
+        }
+        h_name, h_str, h_exp, s_en, s_col, s_rot = hdri_map.get(
+            time_of_day, ("studio_small_09", 0.85, 0.05, 0.0, (1, 1, 1), (45, 0, 0))
+        )
+        if os.path.exists(os.path.join(HDRI_DIR, f"{h_name}.hdr")):
+            apply_hdri_sky(
+                scene,
+                hdri_name=h_name,
+                strength=h_str,
+                exposure=h_exp,
+                add_sun=(s_en > 0),
+                sun_energy=s_en,
+                sun_color=s_col,
+                sun_rot_deg=s_rot,
+                mist_color=(0.58, 0.70, 0.92) if weather in ("rain", "fog") else None,
+            )
+            return
+    except Exception:
+        pass
+
     world = bpy.data.worlds.new("World_V2")
     scene.world = world
     world.use_nodes = True

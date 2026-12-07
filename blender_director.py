@@ -290,7 +290,46 @@ def render_storyboard(spec, out_dir):
             cc["car_type"] = _infer_car_type(cc)
             cars.append(DetailedCar(scene, cc, idx=i))
 
-        stickmen = [StickmanV2(scene, st, idx=i) for i, st in enumerate(shot.get("stickmen", []))]
+        use_p2d = bool(spec.get("use_puppet_2d", True))
+        stickmen = []
+        puppets_2d = []
+        for i, st in enumerate(shot.get("stickmen", [])):
+            pose_s = st.get("pose", "stand_talk")
+            if use_p2d and st.get("use_puppet_2d", True) and pose_s not in ("drive", "lie_bed", "lounge_beach", "pool_relax", "float_zero_g"):
+                try:
+                    from puppet_2d_rig import Puppet2DRig
+                    act_map = {
+                        "walk": "walk_to_stop", "run": "walk_to_stop",
+                        "point": "explain_point", "angry_point": "explain_point", "stand_talk": "explain_point", "talk": "explain_point",
+                        "panic": "shock_recoil", "panic_wave": "shock_recoil", "shocked": "shock_recoil",
+                        "crouch_sneak": "inspect_crouch", "examine_clipboard": "inspect_crouch",
+                        "sit_desk": "sit_cabin", "sit_typing": "sit_cabin",
+                    }
+                    hat_map = {
+                        "police_hat": "pilot_cap", "hard_hat": "hard_hat", "swept_brown": "swept_hair",
+                        "short_black": "swept_hair", "judge_wig": "bowler_hat", "cap": "engineer_cap",
+                    }
+                    p_rig = Puppet2DRig(
+                        scene,
+                        name=st.get("name", f"P2D_{i}"),
+                        outfit=st.get("outfit", "casual") if st.get("outfit") in ("suit", "pilot", "engineer", "boss_vest", "doctor", "casual") else "casual",
+                        shirt_color=st.get("shirt_color", "#2A7B7B"),
+                        tie_color=st.get("tie_color", "#DC2626"),
+                        hat=hat_map.get(st.get("hair", "swept_brown"), "swept_hair"),
+                        hair_color=st.get("hair_color", "#5C3A21"),
+                        pos=st.get("pos", [0, 0, 0]),
+                        end_pos=st.get("end_pos", st.get("pos", [0, 0, 0])),
+                        rot_z_deg=float(st.get("facing_deg", 180)) - 180.0,
+                        scale=float(st.get("scale", 1.0)),
+                        acting=act_map.get(pose_s, "explain_point"),
+                        expression="shock" if st.get("expression") in ("panic", "shocked", "agony") else ("angry" if st.get("expression") in ("angry", "stern") else "calm"),
+                    )
+                    puppets_2d.append((p_rig, bool(st.get("speaking", True))))
+                    continue
+                except Exception:
+                    pass
+            stickmen.append(StickmanV2(scene, st, idx=i))
+        shot_amps = shot.get("audio_amps") or []
         prop_anims = build_props_v2(scene, lib, shot.get("props", []))
 
         cam_cfg = resolve_camera_cfg(shot.get("camera", {}))
@@ -314,6 +353,9 @@ def render_storyboard(spec, out_dir):
             t_sec = f_i / float(fps)
 
             resolve_car_collisions(cars, t_sec, p)
+            cur_amp = float(shot_amps[min(len(shot_amps) - 1, f_i)]) if shot_amps else 0.25
+            for p_rig, p_spk in puppets_2d:
+                p_rig.update(t_sec, p, audio_amp=cur_amp, speaking=p_spk)
             for st in stickmen:
                 st.update(t_sec, p)
             _update_anims(world_anims, t_sec, p)
