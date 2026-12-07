@@ -24,13 +24,20 @@ RUN wget -q "https://download.blender.org/release/Blender4.5/blender-${BLENDER_V
 
 WORKDIR /app
 
-RUN pip3 install --no-cache-dir runpod==1.7.9
+RUN pip3 install --no-cache-dir runpod==1.7.9 \
+    && /opt/blender/4.5/python/bin/python3.11 -m pip install --no-cache-dir Pillow
 
 # Download and bake all 12 Kenney CC0 3D GLB kits (~1,200+ models)
 COPY download_assets.py /app/download_assets.py
 RUN python3 /app/download_assets.py
 
+# Download and bake Poly Haven CC0 360 HDRIs + 2K Photographic PBR Material Sets
+COPY download_pbr_assets.py /app/download_pbr_assets.py
+RUN python3 /app/download_pbr_assets.py
+
 COPY mat_utils.py /app/mat_utils.py
+COPY pbr_library.py /app/pbr_library.py
+COPY puppet_2d_rig.py /app/puppet_2d_rig.py
 COPY stickman_v2.py /app/stickman_v2.py
 COPY detailed_cars.py /app/detailed_cars.py
 COPY world_sets.py /app/world_sets.py
