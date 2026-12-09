@@ -1,4 +1,5 @@
 import base64
+import concurrent.futures
 import functools
 import http.server
 import json
@@ -27,6 +28,12 @@ def _start_static_server(directory: str):
 
 
 def _handle_webgl_3dcg(inp: dict, t0: float) -> dict:
+    """Run Playwright sync API inside a dedicated OS thread (isolated from RunPod's asyncio loop)."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(_handle_webgl_3dcg_thread, inp, t0).result()
+
+
+def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
     """Hardware GPU-accelerated Playwright WebGL 3DCG renderer (Ormuz + Marianas engine) on RTX 4090."""
     from playwright.sync_api import sync_playwright
 
@@ -193,7 +200,7 @@ def handler(job):
         return {
             "ok": True,
             "pong": True,
-            "worker_version": "v4.0-gpu-webgl-3dcg",
+            "worker_version": "v4.1-gpu-webgl-3dcg",
             "gpu": _gpu_name(),
             "assets_dir": os.environ.get("ASSETS_DIR", "/app/assets/3d_packs"),
             "webgl_3dcg_ready": os.path.isdir("/app/web3d_assets"),
