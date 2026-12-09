@@ -24,7 +24,8 @@ RUN wget -q "https://download.blender.org/release/Blender4.5/blender-${BLENDER_V
 
 WORKDIR /app
 
-RUN pip3 install --no-cache-dir runpod==1.7.9 \
+RUN pip3 install --no-cache-dir runpod==1.7.9 playwright==1.51.0 \
+    && playwright install --with-deps chromium \
     && /opt/blender/4.5/python/bin/python3.11 -m pip install --no-cache-dir Pillow
 
 # Download and bake all 12 Kenney CC0 3D GLB kits (~1,200+ models)
@@ -49,6 +50,7 @@ COPY world_sets_v81.py /app/world_sets_v81.py
 COPY v8_visual_props.py /app/v8_visual_props.py
 COPY camera_presets.py /app/camera_presets.py
 COPY blender_director.py /app/blender_director.py
+COPY web3d_assets /app/web3d_assets
 COPY handler.py /app/handler.py
 
 CMD ["python3", "-u", "/app/handler.py"]
