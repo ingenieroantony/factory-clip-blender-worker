@@ -28,22 +28,75 @@ def _start_static_server(directory: str):
 
 
 def _handle_webgl_3dcg(inp: dict, t0: float) -> dict:
-    """Run Playwright sync API inside a dedicated OS thread (isolated from RunPod's asyncio loop)."""
+    """Run hardware-accelerated multi-worker Playwright WebGL 3DCG renderer isolated from RunPod's asyncio loop."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         return pool.submit(_handle_webgl_3dcg_thread, inp, t0).result()
 
 
-def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
-    """Hardware GPU-accelerated Playwright WebGL 3DCG renderer (Ormuz + Marianas engine) on RTX 4090."""
+def _detect_best_webgl_backend(port: int, width: int, height: int) -> tuple[str, list[str], str]:
+    """Probe NVIDIA hardware GPU WebGL backends first; only accept SwiftShader if no GPU backend exposes NVIDIA."""
     from playwright.sync_api import sync_playwright
 
+    candidates = [
+        ("nvidia_gl_egl", ["--use-gl=angle", "--use-angle=gl-egl", "--use-cmd-decoder=passthrough", "--enable-gpu-rasterization", "--enable-webgl", "--ignore-gpu-blocklist"]),
+        ("nvidia_vulkan", ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--enable-gpu-rasterization", "--enable-webgl", "--ignore-gpu-blocklist"]),
+        ("nvidia_egl",    ["--use-gl=egl", "--enable-gpu-rasterization", "--enable-webgl", "--ignore-gpu-blocklist"]),
+        ("swiftshader_cpu", ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]),
+    ]
+    fallback = None
+    with sync_playwright() as p:
+        for b_name, b_flags in candidates:
+            br = None
+            try:
+                br = p.chromium.launch(
+                    headless=True,
+                    args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-setuid-sandbox", *b_flags],
+                )
+                pg = br.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
+                pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="domcontentloaded", timeout=45000)
+                pg.wait_for_function(
+                    "() => (window.__hf && window.__hf.buildReady && window.__hf.buildReady.main) || window.__READY__ === true",
+                    timeout=45000,
+                )
+                pg.evaluate("async () => { if (window.__hf && window.__hf.buildReady && window.__hf.buildReady.main) await window.__hf.buildReady.main; }")
+                gl_info = str(pg.evaluate("""() => {
+                    const c = document.getElementById('c3d');
+                    if (!c) return 'no-canvas';
+                    const gl = c.getContext('webgl2') || c.getContext('webgl');
+                    if (!gl) return 'no-gl';
+                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+                    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+                }""") or "")
+                br.close()
+                if gl_info and gl_info not in ("no-canvas", "no-gl"):
+                    low = gl_info.lower()
+                    if any(k in low for k in ("nvidia", "rtx", "geforce", "ada", "quadro", "tesla")):
+                        return b_name, b_flags, gl_info
+                    if fallback is None:
+                        fallback = (b_name, b_flags, gl_info)
+            except Exception:
+                try:
+                    if br:
+                        br.close()
+                except Exception:
+                    pass
+    if fallback:
+        return fallback
+    raise RuntimeError("No WebGL backend worked in Chromium")
+
+
+def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
+    """Parallel multi-worker GPU WebGL 3DCG renderer (Ormuz + Marianas engine) on RTX 4090."""
+    from playwright.sync_api import sync_playwright
+
+    shm_base = "/dev/shm" if os.path.isdir("/dev/shm") else None
     work_dir = tempfile.mkdtemp(prefix="fc_webgl_")
+    frames_dir = tempfile.mkdtemp(prefix="fc_wframes_", dir=shm_base)
     httpd = None
     try:
         assets_dir = os.path.join(work_dir, "assets")
         os.makedirs(os.path.join(assets_dir, "textures"), exist_ok=True)
 
-        # Link baked offline Three.js / Water.js / Sky.js / GSAP / clean GLBs
         baked = "/app/web3d_assets"
         for sub in ("vendor", "glb"):
             src_sub = os.path.join(baked, sub)
@@ -53,7 +106,6 @@ def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
         if os.path.isfile(wn_src):
             os.symlink(wn_src, os.path.join(assets_dir, "textures", "waternormals.jpg"))
 
-        # Write dynamic per-chapter files (ESRI 4K satellite JPG, Terrarium DEM JSON, etc.)
         for rel_path, b64_data in (inp.get("extra_files") or {}).items():
             safe_rel = rel_path.lstrip("/").replace("..", "")
             dst = os.path.join(work_dir, safe_rel)
@@ -79,27 +131,21 @@ def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
         n_frames = max(1, int(math.ceil(duration_s * fps)))
 
         httpd, port = _start_static_server(work_dir)
-        out_mp4 = os.path.join(work_dir, "render.mp4")
+        used_backend, b_flags, webgl_renderer = _detect_best_webgl_backend(port, width, height)
 
-        # Try hardware NVIDIA GPU backends first (EGL -> Vulkan -> SwiftShader fallback)
-        backends = [
-            ("egl_gpu", ["--use-gl=angle", "--use-angle=egl", "--enable-webgl", "--ignore-gpu-blocklist"]),
-            ("vulkan_gpu", ["--use-gl=angle", "--use-angle=vulkan", "--enable-features=Vulkan", "--enable-webgl", "--ignore-gpu-blocklist"]),
-            ("swiftshader_cpu", ["--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"]),
-        ]
-        used_backend = "none"
-        webgl_renderer = "unknown"
+        # Spawn up to 4 parallel Chromium GPU workers inside the RTX 4090 container!
+        n_workers = 1 if n_frames < 12 else min(4, max(2, (os.cpu_count() or 4) // 2))
+        chunk = (n_frames + n_workers - 1) // n_workers
+        ranges = [(w * chunk, min(n_frames, (w + 1) * chunk)) for w in range(n_workers) if w * chunk < n_frames]
 
-        with sync_playwright() as p:
-            browser = None
-            page = None
-            last_err = ""
-            for b_name, b_flags in backends:
+        def _capture_slice(rng: tuple[int, int]) -> None:
+            i0, i1 = rng
+            with sync_playwright() as p:
+                br = p.chromium.launch(
+                    headless=True,
+                    args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-setuid-sandbox", *b_flags],
+                )
                 try:
-                    br = p.chromium.launch(
-                        headless=True,
-                        args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-setuid-sandbox", *b_flags],
-                    )
                     pg = br.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
                     pg.goto(f"http://127.0.0.1:{port}/index.html", wait_until="domcontentloaded", timeout=60000)
                     pg.wait_for_function(
@@ -107,53 +153,31 @@ def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
                         timeout=60000,
                     )
                     pg.evaluate("async () => { if (window.__hf && window.__hf.buildReady && window.__hf.buildReady.main) await window.__hf.buildReady.main; }")
-                    gl_info = pg.evaluate("""() => {
-                        const c = document.getElementById('c3d');
-                        if (!c) return 'no-canvas';
-                        const gl = c.getContext('webgl2') || c.getContext('webgl');
-                        if (!gl) return 'no-gl';
-                        const ext = gl.getExtension('WEBGL_debug_renderer_info');
-                        return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-                    }""")
-                    if gl_info and gl_info not in ("no-canvas", "no-gl"):
-                        browser, page, used_backend, webgl_renderer = br, pg, b_name, str(gl_info)
-                        break
+                    for i in range(i0, i1):
+                        ts = start_s + (i / float(fps))
+                        pg.evaluate("(t) => { if (window.__hf && window.__hf.seek) window.__hf.seek(t); else if (window.__renderAt) window.__renderAt(t); }", ts)
+                        pg.screenshot(path=os.path.join(frames_dir, f"f_{i:05d}.jpg"), type="jpeg", quality=91)
+                finally:
                     br.close()
-                except Exception as exc:
-                    last_err = f"{b_name}: {exc}"
-                    try:
-                        br.close()
-                    except Exception:
-                        pass
 
-            if page is None:
-                return {"ok": False, "error": f"No WebGL backend worked: {last_err}", "gpu": _gpu_name()}
+        t_cap = time.time()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=len(ranges)) as pool:
+            list(pool.map(_capture_slice, ranges))
+        cap_s = max(0.01, time.time() - t_cap)
 
-            ff_cmd = [
-                "ffmpeg", "-y",
-                "-f", "image2pipe", "-vcodec", "mjpeg", "-r", str(fps), "-i", "-",
-                "-c:v", "libx264", "-preset", "fast", "-crf", str(crf),
-                "-maxrate", maxrate, "-bufsize", "7600k",
-                "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-                out_mp4,
-            ]
-            ff_proc = subprocess.Popen(ff_cmd, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            try:
-                assert ff_proc.stdin is not None
-                t_cap = time.time()
-                for i in range(n_frames):
-                    ts = start_s + (i / float(fps))
-                    page.evaluate("(t) => { if (window.__hf && window.__hf.seek) window.__hf.seek(t); else if (window.__renderAt) window.__renderAt(t); }", ts)
-                    ff_proc.stdin.write(page.screenshot(type="jpeg", quality=92))
-                cap_s = max(0.01, time.time() - t_cap)
-            finally:
-                if ff_proc.stdin:
-                    ff_proc.stdin.close()
-                ff_proc.wait(timeout=180)
-                browser.close()
-
-        if ff_proc.returncode != 0 or not os.path.isfile(out_mp4):
-            return {"ok": False, "error": "FFmpeg WebGL pipe encode failed", "gpu": _gpu_name()}
+        out_mp4 = os.path.join(work_dir, "render.mp4")
+        ff_cmd = [
+            "ffmpeg", "-y",
+            "-framerate", str(fps),
+            "-i", os.path.join(frames_dir, "f_%05d.jpg"),
+            "-c:v", "libx264", "-preset", "fast", "-crf", str(crf),
+            "-maxrate", maxrate, "-bufsize", "7600k",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+            out_mp4,
+        ]
+        ff = subprocess.run(ff_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=180)
+        if ff.returncode != 0 or not os.path.isfile(out_mp4):
+            return {"ok": False, "error": f"FFmpeg encode failed: {(ff.stdout or '')[-500:]}", "gpu": _gpu_name()}
 
         with open(out_mp4, "rb") as f:
             mp4_bytes = f.read()
@@ -164,6 +188,7 @@ def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
             "video_b64": base64.b64encode(mp4_bytes).decode("ascii"),
             "video_bytes": len(mp4_bytes),
             "frames": n_frames,
+            "workers": len(ranges),
             "fps_avg": round(n_frames / cap_s, 2),
             "gl_backend": used_backend,
             "webgl_renderer": webgl_renderer,
@@ -178,6 +203,7 @@ def _handle_webgl_3dcg_thread(inp: dict, t0: float) -> dict:
                 httpd.shutdown()
             except Exception:
                 pass
+        shutil.rmtree(frames_dir, ignore_errors=True)
         shutil.rmtree(work_dir, ignore_errors=True)
 
 
@@ -200,7 +226,7 @@ def handler(job):
         return {
             "ok": True,
             "pong": True,
-            "worker_version": "v4.1-gpu-webgl-3dcg",
+            "worker_version": "v4.2-gpu-webgl-turbo",
             "gpu": _gpu_name(),
             "assets_dir": os.environ.get("ASSETS_DIR", "/app/assets/3d_packs"),
             "webgl_3dcg_ready": os.path.isdir("/app/web3d_assets"),
